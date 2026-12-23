@@ -25,7 +25,7 @@ This repo is one small game made from the studio web template (`MiBingy/web-game
 ## Look (this game: an architect's scale models on a bright green cutting mat, 2D, NOT pixel art)
 - Balsa, corrugated cardboard, foam board, cork, brass and acrylic, drawn in code with a side face and a soft shadow. Charges are red map pins with a paper flag, smoke is cotton wool, people are white paper figures.
 - Interface: white paper cards, Saira Stencil One for headings and numbers, Saira Semi Condensed for text, yellow for money, red for the plunger. Panels must not cover the building.
-- itch.io's own buttons cover the top right corner of the embed: nothing important there.
+- itch.io's own buttons cover the top right corner of the embed and its fullscreen icon the bottom right 45 px: nothing to click there.
 - All sound is synthesized (`audio*.js`), at the moment of the action.
 - Colors: the `:root` variables in `style.css`, materials in `materials.js` and `scene_skins*.js`.
 - Every asset not made in this repo gets a line in `CREDITS.md` with its source and license. No asset without a known license.
