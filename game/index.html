@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Load Bearing</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%231f9a63'/><path d='M15 14v13h2V14z' fill='%23dfe6ea'/><circle cx='16' cy='10' r='7' fill='%23e23d2e'/><circle cx='13.6' cy='7.6' r='2' fill='%23ffb3a8'/></svg>">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-view="title">
+<canvas id="scene" aria-label="The building on its cutting mat"></canvas>
+
+<section id="hud">
+  <aside id="sheet" class="card"></aside>
+  <div id="purse" class="card"><b id="money">$0</b><span id="rate"></span></div>
+  <div id="fall" hidden><div class="pct"><b id="pct">0</b><i>%</i></div><div class="bar"><i id="bar"></i><u></u></div><div id="chain"></div></div>
+  <div id="note" class="sticky" hidden></div>
+  <footer id="tray">
+    <div id="tools"></div>
+    <div id="side"></div>
+    <button id="plunger" data-act="push" aria-label="Push the plunger"><span class="rod"></span><span class="box"><em>PUSH</em></span></button>
+  </footer>
+  <div id="pop" class="card" hidden></div>
+</section>
+
+<section id="office"></section>
+<section id="title"></section>
+<div id="modal"><div id="modalCard" class="card"></div></div>
+<div id="tip"></div>
+<div id="toasts"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

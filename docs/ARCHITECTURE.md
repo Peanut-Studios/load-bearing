@@ -11,16 +11,22 @@ Plain ES modules, no build step. Change this file together with the code. Files 
 | `game/js/sites/d1.js` to `d8.js` (pure) | the 40 buildings, five a file. How to write one: `docs/BUILDINGS.md` |
 | `game/js/odd.js` (pure) | odd jobs: `ODD` a list of proven `{kind, seed, par, ...}` and `oddSite(n)` that returns a site object |
 | `game/js/job.js` (pure) | `Job`: one building, a plan, the plunger, the score |
-| `game/js/data.js`, `logic.js` (pure) | prices, upgrades, money, crew, saves |
-| `game/js/scene.js` (+ `scene_*.js`) | draws a job on the canvas |
-| `game/js/audio.js` | all sound, synthesized |
-| `game/js/ui.js`, `main.js`, `save.js` | the page, input, the loop, saving |
+| `game/js/data.js`, `logic.js`, `format.js` (pure) | prices, upgrades, money, crew, saves, numbers for people |
+| `game/js/bot.js` (pure) | the playtest bot: what to buy and which job to do next |
+| `game/js/scene.js` (+ `scene_*.js`) | draws a job on the canvas, and `drawThumb` for the office |
+| `game/js/audio.js` (+ `audio_*.js`) | all sound, synthesized: `play(name)`, `handle(events)` every step of a fall, `rumble(level)` |
+| `game/js/ui.js` (+ `icons.js`) | the cards around the model: job sheet, tool tray, office, bill, settings |
+| `game/js/main.js`, `save.js` | input, the loop, `window.__pw`, saving |
 
 ## Job
 `new Job(site, gear)`; `job.w` the World; `job.state` plan, run or still. World units: x right, y up, ground at y = 0.
 - `job.box {l, r, t}` the building's outline when new, `job.line` height of the red pencil line, `job.things [{type, name, x, w, ok, pieces}]` neighbours, `job.gear {charges, power, radius, fuse, cuts, winches, balls, ballMass, ...}`, `job.left` tools not used yet, `job.down` 0 to 1, `job.safe`.
 - `job.plan`: placed and waiting: `{type: 'charge'|'cut'|'winch'|'ball', x, y, delay, side, body}`. `job.fused`: charges burning down after the push: `{x, y, at}` (goes off when `job.w.time >= at`). `job.balls [{hook, ball}]` while swinging. `job.w.fields` winch pulls: `{body, lx, ly, x, y (the anchor), from, until}`.
 - `job.step()` moves one frame. `job.w.drain()` returns the events since the last call.
+
+## A job from plan to pay (`main.js`)
+place tools, `job.push()`, `job.step()` 60 times a second, `Game.scrap(job, n)` for each snapped joint, then `Game.finish(job)` returns the bill `{lines, total, scrap, stamps, fresh, first, district, ending, perfect}`. THRIFTY: one push and `job.spent` (all tools) at most `site.par`. A rebuild pays scrap only past the record (`game.scrapped`). "Watch again" replays `job.history` with `job.replay = true`, which pays nothing.
+The wrecking ball is a ghost: it passes panels, `job.knock` lets it smash the first post or beam it meets (up to `gear.ballPower`), then it is spent. The picture blends the last two steps (`blended`), so 75 and 144 Hz screens are smooth.
 
 ## Bodies
 `x, y, c, s` (centre, cos and sin of the angle), `hw, hh` half size, `r` > 0 for a disc, `mat`, `kind` (col, slab, wall, block, brace, disc, scrap, ball, hook, ground), `group` (main, thing, ball, ground), `skin` (drawing hint, below), `load` (force it carries), `use` (0 to 1 and over: how near its worst joint is to breaking), `crack` 0 to 1, `gen` how often it was split, `cut {of, u, v}` for a broken part: the piece it came from and where its lower left corner was in it, `frozen`.

@@ -48,6 +48,7 @@ export class Body {
     this.skin = o.skin || null;         // drawing hint
     this.tough = (o.tough ?? 1) * m.tough;
     this.strong = o.strong ?? 1;        // joint strength multiplier
+    this.grip = o.grip ?? 1;            // glue that is stronger from the start, whatever it carries
     this.hard = o.hard ?? 1;            // how much more charge it takes
     this.crack = 0;                     // 0 to 1, damage
     this.gen = o.gen || 0;              // how many times it was split
@@ -99,7 +100,7 @@ const mp = () => ({ rax: 0, ray: 0, rbx: 0, rby: 0, sep: 0, base: 0, ni: 0, ti: 
 export class World {
   constructor(seed = 1) {
     this.bodies = []; this.joints = []; this.contacts = new Map(); this.list = [];
-    this.ids = 0;
+    this.ids = 0; this.waking = [];
     this.time = 0; this.frame = 0; this.events = []; this.seed = seed >>> 0 || 1;
     this.breakable = true; this.damp = 0;
     this.noHit = new Set();
@@ -119,6 +120,8 @@ export class World {
 
   // ---------------------------------------------------------------- contacts
   collide() {
+    for (const b of this.waking) if (!b.dead) this.wake(b);
+    this.waking.length = 0;
     const bs = this.bodies;
     for (const b of bs) b.aabb();
     // sweep along x; the ground is tested apart
@@ -145,8 +148,9 @@ export class World {
     }
     if (st % 30 === 0) for (const [k, c] of this.contacts) if (c.stamp < st) this.contacts.delete(k);
   }
-  // A frozen piece wakes when something that moves reaches it.
-  nudge(f, m) { if (m.vx * m.vx + m.vy * m.vy + m.w * m.w * 0.2 > 0.5) this.wake(f); }
+  // A frozen piece wakes when something that moves reaches it: at the start of the next frame, because this frame's
+  // contacts are already worked out for a piece that cannot move.
+  nudge(f, m) { if (m.vx * m.vx + m.vy * m.vy + m.w * m.w * 0.2 > 0.5) this.waking.push(f); }
   wake(b) { if (b.frozen) { b.frozen = false; b.im = b.m0; b.ii = b.i0; } b.rest = 0; }
   wakeAll() { for (const b of this.bodies) this.wake(b); this.quiet = 0; }
   linked(a, b) {
@@ -157,6 +161,7 @@ export class World {
   pair(a, b, st, list) {
     if (!a.im && !b.im) return;
     if (this.linked(a, b)) return;
+    if (a.ghost || b.ghost) return;
     if (this.noHit.size && this.noHit.has(pairKey(a, b))) return;
     const key = a.id * 65536 + b.id;
     let c = this.contacts.get(key);
@@ -212,6 +217,11 @@ export class World {
       for (let i = 0; i < cs.length; i++) solveContact(cs[i], false);
       for (let i = 0; i < js.length; i++) { const j = js[i]; j.fx += j.jx; j.fy += j.jy; j.fm += j.jm; }
     }
+    for (const j of js) if (j.pin) { // a little friction in every hinge
+      const a = j.a, b = j.b, d = (b.w - a.w) * 0.04 / (a.ii + b.ii || 1);
+      a.w += d * a.ii; b.w -= d * b.ii;
+      if (a === this.ground && b.y < b.hh + 0.04 && Math.abs(b.s) < 0.3) this.snap(j); // a stick hinged to the ground has fallen flat
+    }
     this.time += DT;
     this.stress();
     if (this.breakable) { this.impacts(); this.panels(); }
@@ -236,7 +246,7 @@ export class World {
     this.wake(b);
     const rx = b.c * f.lx - b.s * f.ly, ry = b.s * f.lx + b.c * f.ly;
     const dx = f.x - b.x - rx, dy = f.y - b.y - ry, d = Math.sqrt(dx * dx + dy * dy);
-    if (d < 1.5) { f.until = 0; return; }
+    if (d < 1.5 || (!b.joints.length && b.vx * b.vx + b.vy * b.vy > 100)) { f.until = 0; return; } // wound in, or torn off and flying
     const J = f.force * Math.min(1, (this.time - f.from) * 3) * DT, ux = dx / d, uy = dy / d;
     b.vx += ux * J * b.im; b.vy += uy * J * b.im; b.w += (rx * uy - ry * ux) * J * b.ii;
   }
@@ -396,12 +406,17 @@ export class World {
     this.collide();
     for (const c of this.list) if (c.a !== this.ground && c.p[0].sep < -0.02) this.noHit.add(pairKey(c.a, c.b));
     for (let i = 0; i < frames; i++) this.step();
-    // Every joint is at least `safe` times stronger than the load it was built for.
+    // Every joint is at least `safe` times stronger than the load it was built for: first push, pull, shear and bend
+    // one by one, then their sum, because that is what breaks it.
     const k = 1 / DT;
     for (const j of this.joints) {
       const a = j.a, nx = a.c * j.nx - a.s * j.ny, ny = a.s * j.nx + a.c * j.ny, fx = j.fx * k, fy = j.fy * k;
       const N = fx * nx + fy * ny, V = Math.abs(-fx * ny + fy * nx), Mo = Math.abs(j.fm * k), q = safe * (j.a.im ? Math.min(j.a.strong, j.b.strong) : j.b.strong);
-      j.sC = Math.max(j.sC, N * q); j.sT = Math.max(j.sT, -N * q * 1.6); j.sV = Math.max(j.sV, V * q * 1.6); j.sM = Math.max(j.sM, Mo * q * 1.6);
+      const g = Math.max(j.a.grip, j.b.grip);
+      j.sC = Math.max(j.sC * g, N * q); j.sT = Math.max(j.sT * g, -N * q * 1.6); j.sV = Math.max(j.sV * g, V * q * 1.6); j.sM = Math.max(j.sM * g, Mo * q * 1.6);
+      const use = ((N > 0 ? N / j.sC : -N / j.sT) + V / j.sV + (j.pin ? 0 : Mo / j.sM)) * safe;
+      if (use > 1) { j.sC *= use; j.sT *= use; j.sV *= use; j.sM *= use; }
+      j.use = 0; j.dmg = 0;
     }
     for (const b of this.bodies) { b.vx = 0; b.vy = 0; b.w = 0; b.x0 = b.x; b.y0 = b.y; b.crack = 0; }
     this.breakable = true; this.damp = 0; this.time = 0; this.quiet = 0;
@@ -434,7 +449,8 @@ export class World {
     for (const j of this.joints) {
       if (j.dead || j.a.dead || j.b.dead) continue;
       const a = j.a, jx = a.x + a.c * j.lax - a.s * j.lay, jy = a.y + a.s * j.lax + a.c * j.lay;
-      const d = Math.sqrt((jx - x) * (jx - x) + (jy - y) * (jy - y));
+      let d = Math.sqrt((jx - x) * (jx - x) + (jy - y) * (jy - y));
+      if (j.cable) { const b = j.b, kx = b.x + b.c * j.lbx - b.s * j.lby, ky = b.y + b.s * j.lbx + b.c * j.lby; d = Math.min(d, Math.sqrt((kx - x) * (kx - x) + (ky - y) * (ky - y))); }
       if (d > radius) continue;
       const q = 1 - d / radius, m = j.b.im ? j.b : a;
       j.dmg += power * q * q / need(m) * 0.7;
@@ -451,6 +467,7 @@ const pairKey = (a, b) => (a.root < b.root ? a.root * 65536 + b.root : b.root * 
 
 // Charge power it takes to wreck a piece outright.
 export function need(b) {
+  if (b.kind === 'wall') return MATERIALS[b.mat].blast * 0.7; // panels are thin
   const t = b.r ? b.r * 2 : Math.min(b.hw, b.hh) * 2;
   return MATERIALS[b.mat].blast * (t < 0.25 ? 0.6 : t / 0.4) * b.hard;
 }

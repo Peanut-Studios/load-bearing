@@ -5,10 +5,10 @@ import { Kit } from './build.js';
 import { putThing } from './things.js';
 
 export const PASS = 0.7;      // this much must come down
-export const FLAT = 0.95;     // and this much earns the FLAT stamp
+export const FLAT = 0.9;      // and this much earns the FLAT stamp
 
 // What the toolbox holds when nothing is bought. logic.js works out the real one.
-export const BASE_GEAR = { charges: 3, power: 10, radius: 1.3, fuse: 0, cuts: 0, balls: 0, ballMass: 14, winches: 0, winchForce: 160, mats: 1 };
+export const BASE_GEAR = { charges: 3, power: 10, radius: 1.3, fuse: 0, cuts: 0, balls: 0, ballMass: 14, ballPower: 20, winches: 0, winchForce: 60, mats: 1 };
 
 export class Job {
   constructor(building, gear = {}) {
@@ -37,13 +37,14 @@ export class Job {
   }
   // Weight of the building that is above the pencil line.
   high() {
-    let m = 0;
+    let m = 0, fast = 0;
     for (const b of this.w.bodies) {
       if (b.group !== 'main' || b.kind === 'ball' || b === this.w.ground) continue;
       b.aabb();
       const f = (b.t - this.line) / (b.t - b.b);
-      if (f > 0) m += b.m * (f > 1 ? 1 : f);
+      if (f > 0) { m += b.m * (f > 1 ? 1 : f); const v = b.vx * b.vx + b.vy * b.vy + b.w * b.w; if (v > fast) fast = v; }
     }
+    this.aloft = fast; // how fast the fastest piece above the line still moves
     return m;
   }
   get down() { return this.downNow; }
@@ -106,7 +107,7 @@ export class Job {
     for (const p of this.plan) if (p.type === 'ball') this.swing(p);
     // A cut may have replaced the piece a charge sits on: find it again.
     for (const p of this.plan) if (p.type === 'charge') { if (p.body.dead) this.rehome(p); this.fused.push({ ...p, at: t0 + p.delay }); }
-    this.plan = []; this.state = 'run'; this.runTime = 0;
+    this.plan = []; this.state = 'run'; this.runTime = 0; this.idle = 0;
     return true;
   }
   rehome(p) {
@@ -119,10 +120,27 @@ export class Job {
   swing(p) {
     const w = this.w, m = this.gear.ballMass, r = 0.5 + 0.02 * m, R = Math.max(7, this.box.t * 0.7);
     const hook = w.add(new Body({ kind: 'hook', mat: 'brass', x: p.x, y: p.y + R, w: 0.2, h: 0.2, fixed: true, group: 'ball' })); hook.hook = true;
-    const ball = w.add(new Body({ kind: 'ball', mat: 'lead', x: p.x - p.side * R * 0.94, y: p.y + R - R * 0.34, w: 2 * r, h: 2 * r, r, density: m / (r * r), group: 'ball' }));
+    const ball = w.add(new Body({ kind: 'ball', mat: 'lead', x: p.x - p.side * R * 0.94, y: p.y + R - R * 0.34, w: 2 * r, h: 2 * r, r, density: m / (r * r), group: 'ball' })); ball.ghost = true;
     const j = w.weld(hook, ball, hook.x, hook.y, { nx: 0, ny: -1, sC: 1e12, sT: 1e12, sV: 1e12, sM: 1e12, rope: R });
     j.lbx = 0; j.lby = 0; j.cable = true;
-    this.balls = this.balls || []; this.balls.push({ hook, ball, off: w.time + 5 });
+    this.balls = this.balls || []; this.balls.push({ hook, ball, off: w.time + 5, spent: false });
+  }
+  // The ball goes through panels and trimmings and stops at the first post or beam it meets, or at a neighbour. One swing, one piece.
+  knock(q) {
+    const w = this.w, o = q.ball, out = []; let hit = null, near = 1e9;
+    for (const b of w.bodies) {
+      if (b === w.ground || b.hook || b.kind === 'ball' || b.dead) continue;
+      const rx = o.x - b.x, ry = o.y - b.y, lx = b.c * rx + b.s * ry, ly = -b.s * rx + b.c * ry, ox = Math.max(0, Math.abs(lx) - b.hw), oy = Math.max(0, Math.abs(ly) - b.hh), d = Math.sqrt(ox * ox + oy * oy);
+      if (d > o.r) continue;
+      if (b.kind === 'wall' || (b.group === 'main' && need(b) < this.gear.power * 0.5)) out.push(b); else if (d < near && b.kind !== 'scrap') { near = d; hit = b; }
+    }
+    for (const b of out) w.kill(b, 'ball');
+    if (hit) {
+      q.spent = true; w.emit('hit', { x: o.x, y: o.y, f: 60, mat: hit.mat }); w.wakeNear(hit, o.x, o.y, o.r + 1); w.quiet = 0;
+      if (need(hit) <= this.gear.ballPower) w.kill(hit, 'ball'); else hit.crack = Math.min(1, hit.crack + 0.5);
+      o.vx *= 0.25; o.vy *= 0.25;
+    }
+    if (out.length || hit) w.reap();
   }
   step() {
     if (this.state !== 'run') return;
@@ -135,13 +153,16 @@ export class Job {
       if (w.time >= p.at - 1e-9 || lost) { this.fused.splice(i--, 1); w.blast(p.x, p.y, this.gear.radius, this.gear.power); }
     }
     w.step(); this.runTime += DT;
+    if (this.balls) for (const q of this.balls) if (!q.spent) this.knock(q);
     if (this.balls) { for (const q of this.balls) if (w.time > q.off) { w.kill(q.ball, 'gone'); w.kill(q.hook, 'gone'); q.done = true; w.reap(); } this.balls = this.balls.filter((q) => !q.done); }
     for (const t of this.things) if (t.ok) {
       for (const b of t.pieces) if (b.dead || (b.x - b.sx) * (b.x - b.sx) + (b.y - b.sy) * (b.y - b.sy) > 0.16 || b.c < 0.94) { t.ok = false; w.emit('oops', { x: t.x, y: 1, thing: t }); break; }
     }
     if (this.high0 > 0) this.downNow = Math.max(0, 1 - this.high() / this.high0);
     const busy = this.fused.length || (this.balls && this.balls.length) || w.fields.some((f) => f.until > w.time);
-    if (!busy && ((w.quiet > 40 && this.runTime > 1) || this.runTime > 16)) this.stop();
+    // Over when all is still, or when nothing above the line has moved for a while (bricks may roll on for ever).
+    this.idle = busy || w.strained || this.aloft > 0.1 ? 0 : this.idle + 1;
+    if (!busy && ((w.quiet > 40 && this.runTime > 1) || this.idle > 75 || this.runTime > 16)) this.stop();
   }
   stop() {
     this.w.fields = [];
@@ -150,9 +171,10 @@ export class Job {
   }
   // Runs to the end without a picture.
   run(max = 2400) { for (let i = 0; i < max && this.state === 'run'; i++) this.step(); return this; }
+  get spent() { return this.used.charges + this.used.cuts + this.used.winches + this.used.balls; } // what THRIFTY counts
   get passed() { return this.downNow >= PASS; }
   stamps() {
-    return { flat: this.downNow >= FLAT, safe: this.passed && this.safe, thrift: this.passed && this.pushes === 1 && this.used.charges <= (this.b.par || 2) && !this.used.balls };
+    return { flat: this.downNow >= FLAT, safe: this.passed && this.safe, thrift: this.passed && this.pushes === 1 && this.spent <= (this.b.par || 2) };
   }
   // Plays a whole saved plan (an array of pushes) from the start.
   static play(building, gear, history) {

@@ -34,7 +34,7 @@ export class Kit {
       const ox = Math.max(0, Math.abs(lx) - b.hw), oy = Math.max(0, Math.abs(ly) - b.hh), d = Math.sqrt(ox * ox + oy * oy);
       if (d < bd - 1e-9) { bd = d; best = b; }
     }
-    return y <= 0.02 && bd > 0.02 ? this.w.ground : best;
+    return !best || (y <= 0.02 && bd > 0.02) ? this.w.ground : best;
   }
   // A slanted stick between two points, hinged to whatever is there. Give from/to to choose the pieces.
   brace(x0, y0, x1, y1, t = 0.22, mat = 'balsa', o = {}) {

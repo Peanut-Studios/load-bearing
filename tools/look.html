@@ -1,0 +1,54 @@
+<!doctype html><meta charset="utf-8"><title>look</title>
+<style>
+@font-face { font-family: 'Saira Stencil One'; src: url(/game/assets/fonts/SairaStencilOne-Regular.ttf); }
+@font-face { font-family: 'Saira Semi Condensed'; font-weight: 500; src: url(/game/assets/fonts/SairaSemiCondensed-Medium.ttf); }
+@font-face { font-family: 'Saira Semi Condensed'; font-weight: 600; src: url(/game/assets/fonts/SairaSemiCondensed-SemiBold.ttf); }
+@font-face { font-family: 'Saira Semi Condensed'; font-weight: 700; src: url(/game/assets/fonts/SairaSemiCondensed-Bold.ttf); }
+body { margin: 0; background: #ddd; } canvas { display: block; } #c { width: 1280px; height: 720px; }
+</style>
+<canvas id="c"></canvas><canvas id="sheet" style="display:none"></canvas>
+<script type="module">
+import { Scene, drawThumb } from '/game/js/scene.js';
+import { unknownSkins } from '/game/js/scene_model.js';
+import { Job } from '/game/js/job.js';
+import { SITE, SITES } from '/game/js/sites/index.js';
+import { gearAt } from '/game/js/data.js';
+
+// Buildings of my own, to try materials and skins.
+const TEST = {
+  office: { id: 't-office', name: 'Test office', district: 1, index: 8, par: 2, things: [['gnome', -8.6], ['greenhouse', 9.6]], build(k) {
+    for (let f = 0; f < 4; f++) { const y = f * 2.7; for (const x of [-6, -2, 2, 6]) k.col(x, y, y + 2.35, 0.4, f === 0 ? 'cork' : 'balsa'); k.slab(-6.6, 6.6, y + 2.35, 0.35, 'board', [-2, 2]);
+      for (const [a, b] of [[-5.8, -2.2], [-1.8, 1.8], [2.2, 5.8]]) k.wall(a, b, y, y + 2.35, f % 2 ? 'card' : 'board', { skin: f === 0 ? (a < -5 ? 'shopfront' : a > 0 ? 'garage' : 'door') : `windows:${2 + (f % 2)}x1` }); }
+    k.block(-1.6, 1.6, 10.8, 12.2, 'balsa', { skin: 'sign:HOTEL' }); k.block(3, 5, 10.8, 13, 'balsa', { skin: 'tank' }); k.block(-6, -4, 10.8, 11.6, 'cork'); k.cable(-5, 11.6, -1.6, 12);
+  } },
+  tower: { id: 't-tower', name: 'Test tower', district: 7, index: 37, par: 3, things: [['greenhouse', 13], ['gnome', -11]], build(k) {
+    for (let f = 0; f < 12; f++) { const y = f * 3; for (const x of [-6, 0, 6]) k.col(x, y, y + 2.4, 0.8, f < 3 ? 'brass' : 'board'); k.slab(-6.8, 6.8, y + 2.4, 0.6, 'board', [0]); for (const [a, b] of [[-5.6, -0.4], [0.4, 5.6]]) k.wall(a, b, y, y + 2.4, f % 3 ? 'acrylic' : 'card', { skin: f % 3 ? 'glass' : 'windows:4x1' }); }
+    k.block(-0.4, 0.4, 36, 40, 'brass');
+  } },
+};
+await Promise.all(['40px "Saira Stencil One"', '500 12px "Saira Semi Condensed"', '600 12px "Saira Semi Condensed"', '700 12px "Saira Semi Condensed"'].map((f) => document.fonts.load(f)));
+const canvas = document.getElementById('c'), scene = new Scene(canvas); scene.quality = 'full';
+window.look = { scene, SITES, find: (id) => TEST[id] || SITE[id] };
+let job = null, plan = [];
+window.start = ({ id, plan: p, gear, insets, w = 1280, h = 720 }) => {
+  const site = window.look.find(id); if (!site) return null; canvas.style.width = w + 'px'; canvas.style.height = h + 'px'; scene.setInsets(insets || { left: 0, top: 0, right: 0, bottom: 0 }); scene.resize();
+  job = new Job(site, gearAt(gear ?? site.index ?? 0)); plan = p || []; const t0 = performance.now(); scene.setJob(job, { instant: true }); window.look.job = job; return { pieces: job.w.bodies.length, setJob: performance.now() - t0, k: scene.k, unknown: unknownSkins() };
+};
+// Placed but not pushed.
+window.place = (n = 0) => { for (const p of plan[n] || []) if (!job.place(p.type, p)) console.log('could not place ' + JSON.stringify(p)); };
+window.push = () => job.push();
+// Runs to a moment (seconds after the push), stepping the scene like the page does.
+window.runTo = (t) => { while (job.w.time < t - 1e-6) { if (job.state === 'run') job.step(); else job.w.time += 1 / 60; scene.handle(job.w.drain()); scene.update(1 / 60); } };
+window.paint = (o = {}) => { if (typeof o.hover === 'object' && o.hover) o.hover = job.pick(o.hover.x, o.hover.y); if (typeof o.selected === 'number') o.selected = job.plan[o.selected]; scene.draw(o); };
+window.time = (n = 40, o = {}) => { const g = canvas.getContext('2d'); let a = 0, b = 0; for (let i = 0; i < n; i++) { const t0 = performance.now(); scene.draw(o); const t1 = performance.now(); g.getImageData(0, 0, 1, 1); a += t1 - t0; b += performance.now() - t0; } return { bodies: job.w.bodies.length, js: +(a / n).toFixed(2), withRaster: +(b / n).toFixed(2), puffs: scene.fx.big.length, bits: scene.fx.bits.length }; };
+window.thumbs = (list, w, h, o = {}) => { const s = document.getElementById('sheet'), n = 6; s.style.display = 'block'; canvas.style.display = 'none'; const rows = Math.ceil(list.length / n); s.width = n * (w + 8); s.height = rows * (h + 8); s.style.width = s.width + 'px'; const g = s.getContext('2d'), ms = []; list.forEach((id, i) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = performance.now(); drawThumb(c, window.look.find(id), o[i] || {}); ms.push(+(performance.now() - t).toFixed(1)); g.drawImage(c, (i % n) * (w + 8) + 4, Math.floor(i / n) * (h + 8) + 4); }); return ms; };
+let sheet = null; window.sheet = (i, cols, rows, sw) => { const s = document.getElementById('sheet'), sh = Math.round((sw * canvas.height) / canvas.width); if (i === 0) { s.width = cols * sw; s.height = rows * sh; sheet = s.getContext('2d'); sheet.imageSmoothingQuality = 'high'; } sheet.drawImage(canvas, (i % cols) * sw, Math.floor(i / cols) * sh, sw, sh); };
+document.body.dataset.ready = '1';
+</script>
+<script type="module">
+// Every skin at once: window.skins(list) paints a labelled sheet.
+const M = await import('/game/js/scene_model.js'), S = await import('/game/js/scene_skins.js');
+window.skinNames = () => [...Object.keys(S.SKINS), ...Object.keys(S.FREE)];
+window.skins = (list, k) => { const s = document.getElementById('sheet'), n = 9, cw = 180, ch = 190; s.style.display = 'block'; document.getElementById('c').style.display = 'none'; s.width = n * cw; s.height = Math.ceil(list.length / n) * ch; s.style.width = s.width + 'px'; const g = s.getContext('2d'); g.fillStyle = '#1f9a63'; g.fillRect(0, 0, s.width, s.height);
+  list.forEach(([skin, w, h, mat = 'balsa', r = 0, kind = 'block'], i) => { const X = (i % n) * cw, Y = Math.floor(i / n) * ch, z = Math.min(k || 99, 120 / w, 120 / h), b = { kind, mat, skin, x: 0, y: h / 2, hw: w / 2, hh: h / 2, r: r ? w / 2 : 0, c: 1, s: 0, part: 0, id: 1, group: 'thing' }; M.paintModel(g, { k: z, ox: X + cw / 2 - 8, oy: Y + ch - 26, d: 0.4 }, [b], new M.Shop().prepare([b], z, 0.4), {}); g.fillStyle = '#fff'; g.font = '600 13px "Saira Semi Condensed"'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(skin, X + cw / 2, Y + ch - 6); }); };
+</script>
