@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0"><canvas id="c" width="1600" height="1000"></canvas><script>
+const M = { balsa: '#ecca8c', card: '#c79a63', board: '#f6f2e6', cork: '#b5713f', acrylic: '#a9dcec', brass: '#d9a520', lead: '#444' };
+window.drawFilm = (snaps, cols, W, H, k, line, midx) => {
+  const x = document.getElementById('c').getContext('2d'); x.fillStyle = '#1f8a5b'; x.fillRect(0, 0, 1600, 1000); x.font = '12px sans-serif';
+  snaps.forEach((sn, i) => {
+    x.save(); const X = (i % cols) * W, Y = Math.floor(i / cols) * H; x.beginPath(); x.rect(X, Y, W - 3, H - 3); x.clip(); x.fillStyle = '#23966a'; x.fillRect(X, Y, W, H);
+    const ox = X + W / 2 - midx * k, oy = Y + H - 16; x.fillStyle = '#176b46'; x.fillRect(X, oy, W, 16); x.fillStyle = '#fff'; x.fillText(sn.t, X + 6, Y + 14);
+    x.strokeStyle = '#f33'; x.setLineDash([5, 4]); x.beginPath(); x.moveTo(X, oy - line * k); x.lineTo(X + W, oy - line * k); x.stroke(); x.setLineDash([]);
+    for (const j of sn.j) { x.strokeStyle = '#222'; x.beginPath(); x.moveTo(ox + j[0] * k, oy - j[1] * k); x.lineTo(ox + j[2] * k, oy - j[3] * k); x.stroke(); }
+    for (const b of sn.b) { x.save(); x.translate(ox + b[0] * k, oy - b[1] * k); x.rotate(-Math.atan2(b[3], b[2])); x.fillStyle = M[b[6]] || '#e44'; if (b[7]) x.globalAlpha = 0.6;
+      if (b[8]) { x.beginPath(); x.arc(0, 0, b[8] * k, 0, 7); x.fill(); x.stroke(); } else { x.fillRect(-b[4] * k, -b[5] * k, b[4] * 2 * k, b[5] * 2 * k); x.strokeStyle = b[9] ? '#e0f' : '#0007'; x.lineWidth = 0.7; x.strokeRect(-b[4] * k, -b[5] * k, b[4] * 2 * k, b[5] * 2 * k); } x.restore(); }
+    for (const m of sn.m) { x.fillStyle = '#f22'; x.beginPath(); x.arc(ox + m[0] * k, oy - m[1] * k, 5, 0, 7); x.fill(); }
+    x.restore();
+  });
+};
+</script>
