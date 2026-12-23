@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Done means this passes: no script errors, the playtest passes, the web build is made
-# and the bot can play it in a real browser.
+# Done means this passes: no script errors, every building can be brought down, the rules and the bot's whole business
+# hold, the sounds are in order, the web build is made and the bot can play it in a real browser.
 # Usage: tools/verify.sh   (needs Node 20+ and Playwright's Chromium)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -9,10 +9,16 @@ echo "== template leftovers (the sample game must not ship as this game)"
 node tools/check_sample.mjs
 
 echo "== syntax"
-for f in game/js/*.js tests/*.mjs tools/*.mjs; do node --check "$f"; done
+for f in game/js/*.js game/js/sites/*.js tests/*.mjs tools/*.mjs; do node --check "$f"; done
 
-echo "== playtest (rules + bot runs)"
+echo "== every proven plan, really played"
+node tests/plans.mjs
+
+echo "== playtest (rules + the bot's whole business)"
 node tests/playtest.mjs
+
+echo "== sound"
+node tools/audio_check.mjs | tail -n 4
 
 echo "== web build"
 rm -rf build/web
@@ -22,7 +28,7 @@ size=$(du -sk build/web | cut -f1)
 echo "build/web: ${size} KB"
 [ "$size" -lt 10240 ] || { echo "web build over 10 MB"; exit 1; }
 
-echo "== browser smoke test (bot clicks through a whole run)"
+echo "== browser smoke test (bot clicks through whole jobs)"
 node tests/smoke.mjs build/web
 
 echo "VERIFY PASS"

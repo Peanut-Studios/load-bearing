@@ -1,0 +1,52 @@
+<!doctype html><meta charset="utf-8"><title>cover</title>
+<style>
+@font-face { font-family: 'Saira Stencil One'; src: url(/game/assets/fonts/SairaStencilOne-Regular.ttf); }
+@font-face { font-family: 'Saira Semi Condensed'; font-weight: 600; src: url(/game/assets/fonts/SairaSemiCondensed-SemiBold.ttf); }
+@font-face { font-family: 'Saira Semi Condensed'; font-weight: 700; src: url(/game/assets/fonts/SairaSemiCondensed-Bold.ttf); }
+body { margin: 0; } canvas { display: block; width: 630px; height: 500px; }
+</style>
+<canvas id="c"></canvas>
+<script type="module">
+// The itch.io cover: the title stands on a building that is just letting go. Everything is drawn by the game's own scene.
+import { Scene } from '/game/js/scene.js';
+import { Job } from '/game/js/job.js';
+import { texture, rng } from '/game/js/scene_tex.js';
+
+const site = { id: 'cover', name: 'Cover', district: 1, index: 6, par: 2, line: 2.6, safe: 1.25, seed: 5, things: [], build(k) {
+  const X = [-6.6, -3.3, 0, 3.3, 6.6], H = 2.25, T = 0.36;
+  for (let f = 0; f < 2; f++) {
+    const y = f * (H + T); for (const x of X) k.col(x, y, y + H, f ? 0.42 : 0.5, f ? 'balsa' : 'cork', f ? {} : { skin: 'brick' }); k.slab(-7.2, 7.2, y + H, T, 'board', [-3.3, 0, 3.3]);
+    for (let i = 0; i < 4; i++) k.wall(X[i] + 0.22, X[i + 1] - 0.22, y, y + H, f ? 'card' : i === 1 ? 'balsa' : 'cork', { skin: f ? 'windows:2x1' : ['shopfront:teal', 'door:blue', 'shopfront:red', 'windows:2x1'][i] });
+  }
+} };
+await Promise.all(['40px "Saira Stencil One"', '600 12px "Saira Semi Condensed"', '700 12px "Saira Semi Condensed"'].map((f) => document.fonts.load(f)));
+const canvas = document.getElementById('c'), scene = new Scene(canvas); scene.quality = 'full'; scene.lineMark = () => {};
+scene.setInsets({ left: 0, right: 0, top: 0, bottom: -6 });
+const job = new Job(site, { charges: 7, power: 22, radius: 1.35, fuse: 4 }); job.box.t = 12.2; scene.setJob(job, { instant: true });
+for (const [x, y, d] of [[-6.6, 1.2, 2], [-3.3, 1.2, 1.5], [3.3, 1.1, 0], [6.6, 1.1, 0.06], [0, 1.0, 0.58]]) job.place('charge', { x, y, delay: d });
+scene.draw({}); job.push(); const at = +(new URLSearchParams(location.search).get('t') || 0.7);
+while (job.w.time < at) { job.step(); scene.handle(job.w.drain()); scene.update(1 / 60); } scene.fx.sx = scene.fx.sy = 0; scene.zoom = 1;
+
+// ---- the title, cut from thick white card with a laser: brown edges
+const g = canvas.getContext('2d'), v = scene.view(false), roof = v.oy - 5.22 * v.k;
+const paper = texture('board', 60);
+function letter(ch, x, y, size, turn = 0, depth = 15) { // x: left end of its foot, y: the line it stands on
+  g.font = `${size}px "Saira Stencil One"`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; const w = g.measureText(ch).width; g.save(); g.translate(x + w / 2, y); g.rotate(turn); const X = -w / 2;
+  const c = Math.cos(-turn), s = Math.sin(-turn), dx = (a, b) => a * c - b * s, dy = (a, b) => a * s + b * c, off = (i) => [dx(0.82 * i, -0.57 * i), dy(0.82 * i, -0.57 * i)];
+  for (const [i, a] of [[34, 0.10], [30, 0.12], [26, 0.14]]) { const p = [dx(i, i * 0.2), dy(i, i * 0.2)]; g.fillStyle = `rgba(0,32,24,${a})`; g.fillText(ch, X + p[0], p[1]); }
+  for (let i = depth; i > 0; i -= 0.5) { const [a, b] = off(i); g.fillStyle = i > depth - 1.5 || i < 1.5 ? '#f1eadb' : ['#6f4e30', '#7d5a38'][Math.floor(i) % 2]; g.fillText(ch, X + a, b); }
+  g.lineJoin = 'round'; g.strokeStyle = '#4a321c'; g.lineWidth = 2.6; g.strokeText(ch, X, 0); g.fillStyle = '#fffdf6'; g.fillText(ch, X, 0); g.fillStyle = g.createPattern(paper, 'repeat'); g.globalAlpha = 0.5; g.fillText(ch, X, 0); g.globalAlpha = 1;
+  const q = g.createLinearGradient(0, -size * 0.72, 0, 0); q.addColorStop(0, 'rgba(255,255,255,.9)'); q.addColorStop(0.5, 'rgba(255,255,255,0)'); q.addColorStop(1, 'rgba(120,96,70,.26)'); g.fillStyle = q; g.fillText(ch, X, 0); g.restore(); return w;
+}
+const total = (word, size) => { g.font = `${size}px "Saira Stencil One"`; return [...word].reduce((a, c) => a + g.measureText(c).width, 0); };
+window.info = { roof, k: v.k, ox: v.ox, bearing: total('BEARING', 100), load: total('LOAD', 100) };
+const fly = scene.fx.draw.bind(scene.fx); scene.fx.draw = (...a) => { title(); fly(...a); }; // the wool drifts in front of the letters
+function title() {
+const s2 = 128, s1 = 178, y2 = roof - 2, y1 = y2 - s2 * 0.735 - 12; // the lower word stands on the roof, the upper one on it
+let x = 315 - total('BEARING', s2) / 2 - 8; const spots = [...'BEARING'].map((c) => { g.font = `${s2}px "Saira Stencil One"`; const p = x; x += g.measureText(c).width; return [c, p]; });
+let x1 = 315 - total('LOAD', s1) / 2 - 10; for (const [i, c] of [...'LOAD'].entries()) x1 += letter(c, x1, y1, s1, [0, 0, 0, 0][i]);
+spots.forEach(([c, p], i) => letter(c, p + [0, 0, 0, 0, 2, 6, 5][i], y2 + [0, 0, 0, 0, 2, 9, 36][i], s2, [0, 0, 0, 0, 0.03, 0.09, 0.3][i]));
+}
+scene.draw({});
+document.body.dataset.ready = '1';
+</script>

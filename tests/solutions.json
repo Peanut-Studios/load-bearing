@@ -4,8 +4,8 @@
    [
     {
      "type": "charge",
-     "x": 1.5,
-     "y": 1.1,
+     "x": -1.6,
+     "y": 1.2,
      "delay": 0
     }
    ]
@@ -14,8 +14,1215 @@
    [
     {
      "type": "charge",
+     "x": -1.6,
+     "y": 1.2,
+     "delay": 0
+    }
+   ]
+  ]
+ },
+ "carport": {
+  "pass": [
+   [
+    {
+     "type": "charge",
+     "x": 1.1,
+     "y": 1.35,
+     "delay": 0
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": 1.1,
+     "y": 1.35,
+     "delay": 0
+    }
+   ]
+  ]
+ },
+ "treehouse": {
+  "pass": [
+   [
+    {
+     "type": "charge",
+     "x": -1.4,
+     "y": 2.05,
+     "delay": 0
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": 2.3,
+     "y": 5.4,
+     "delay": 0
+    }
+   ]
+  ]
+ },
+ "bus-shelter": {
+  "pass": [
+   [
+    {
+     "type": "charge",
+     "x": 0,
+     "y": 3.76,
+     "delay": 0
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": 1.9,
+     "y": 0.25,
+     "delay": 0
+    },
+    {
+     "type": "charge",
+     "x": 0,
+     "y": 3.76,
+     "delay": 0
+    }
+   ]
+  ]
+ },
+ "bandstand": {
+  "pass": [
+   [
+    {
+     "type": "charge",
+     "x": -3.4,
+     "y": 0.93,
+     "delay": 0.5
+    },
+    {
+     "type": "charge",
+     "x": 0,
+     "y": 0.25,
+     "delay": 1
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": -3.4,
+     "y": 0.93,
+     "delay": 0.5
+    },
+    {
+     "type": "charge",
+     "x": 0,
+     "y": 0.25,
+     "delay": 1
+    }
+   ]
+  ]
+ },
+ "motel": {
+  "pass": [
+   [
+    {
+     "type": "ball",
+     "x": 13,
+     "y": 5.17,
+     "side": -1
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": -2.3,
+     "y": 1.15,
+     "delay": 0
+    },
+    {
+     "type": "ball",
+     "x": 13,
+     "y": 0.67,
+     "side": -1
+    }
+   ]
+  ]
+ },
+ "drive-in": {
+  "pass": [
+   [
+    {
+     "type": "ball",
+     "x": 10.7,
+     "y": 10.75,
+     "side": 1
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": 9.1,
+     "y": 2.5,
+     "delay": 0
+    },
+    {
+     "type": "ball",
+     "x": 10.7,
+     "y": 10.75,
+     "side": 1
+    },
+    {
+     "type": "charge",
+     "x": -10.7,
+     "y": 2.5,
+     "delay": 2
+    }
+   ]
+  ]
+ },
+ "corner-shop": {
+  "pass": [
+   [
+    {
+     "type": "charge",
+     "x": -2.8,
+     "y": 2.36,
+     "delay": 0.5
+    },
+    {
+     "type": "charge",
+     "x": -3.6,
+     "y": 1.01,
+     "delay": 0
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": -2.8,
+     "y": 2.36,
+     "delay": 0.5
+    },
+    {
+     "type": "charge",
+     "x": -3.6,
+     "y": 1.01,
+     "delay": 0
+    }
+   ]
+  ]
+ },
+ "semi": {
+  "pass": [
+   [
+    {
+     "type": "charge",
+     "x": 0,
+     "y": 4,
+     "delay": 0.5
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": 0,
+     "y": 4,
+     "delay": 0.5
+    }
+   ]
+  ]
+ },
+ "water-tower": {
+  "pass": [
+   [
+    {
+     "type": "charge",
+     "x": -1.96,
+     "y": 3.55,
+     "delay": 1
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": 1.3,
+     "y": 9.8,
+     "delay": 0
+    },
+    {
+     "type": "cut",
+     "x": 2.16,
+     "y": 2.75
+    }
+   ]
+  ]
+ },
+ "petrol": {
+  "pass": [
+   [
+    {
+     "type": "charge",
+     "x": -4.6,
+     "y": 3.65,
+     "delay": 0
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": 0.6,
+     "y": 0.6,
+     "delay": 1
+    },
+    {
+     "type": "cut",
+     "x": 0.6,
+     "y": 0.6
+    }
+   ]
+  ]
+ },
+ "billboard": {
+  "pass": [
+   [
+    {
+     "type": "charge",
+     "x": -0.75,
+     "y": 3.37,
+     "delay": 0.5
+    },
+    {
+     "type": "charge",
+     "x": 1.6,
+     "y": 4,
+     "delay": 1
+    },
+    {
+     "type": "charge",
+     "x": -1.6,
+     "y": 4,
+     "delay": 0.75
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": 4.25,
+     "y": 6.75,
+     "delay": 0.75
+    },
+    {
+     "type": "charge",
+     "x": -0.75,
+     "y": 3.37,
+     "delay": 0.5
+    },
+    {
+     "type": "charge",
+     "x": 1.6,
+     "y": 4,
+     "delay": 1
+    },
+    {
+     "type": "charge",
+     "x": 4.25,
+     "y": 3.37,
+     "delay": 0.75
+    }
+   ]
+  ]
+ },
+ "cooling-tower": {
+  "pass": [
+   [
+    {
+     "type": "cut",
+     "x": 0,
+     "y": 7.85
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "cut",
+     "x": 5.05,
+     "y": 18.78
+    },
+    {
+     "type": "charge",
+     "x": -5.28,
+     "y": 11.74,
+     "delay": 0
+    }
+   ]
+  ]
+ },
+ "boathouse": {
+  "pass": [
+   [
+    {
+     "type": "charge",
+     "x": -5.4,
+     "y": 2.6,
+     "delay": 0
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": -5.4,
+     "y": 2.6,
+     "delay": 0
+    }
+   ]
+  ]
+ },
+ "lighthouse": {
+  "pass": [
+   [
+    {
+     "type": "charge",
+     "x": -0.76,
+     "y": 3.32,
+     "delay": 0
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": -0.76,
+     "y": 3.32,
+     "delay": 0
+    }
+   ]
+  ]
+ },
+ "silos": {
+  "pass": [
+   [
+    {
+     "type": "charge",
+     "x": 1.3,
+     "y": 0.39,
+     "delay": 0
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": 3.1,
+     "y": 1.3,
+     "delay": 0
+    },
+    {
+     "type": "charge",
+     "x": 1.12,
+     "y": 9.4,
+     "delay": 0
+    }
+   ]
+  ]
+ },
+ "pier": {
+  "pass": [
+   [
+    {
+     "type": "charge",
+     "x": -4.5,
+     "y": 1.5,
+     "delay": 0
+    },
+    {
+     "type": "charge",
+     "x": 0,
+     "y": 2.55,
+     "delay": 0.5
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": -4.5,
+     "y": 1.5,
+     "delay": 0.25
+    },
+    {
+     "type": "charge",
+     "x": 0,
+     "y": 2.55,
+     "delay": 0
+    }
+   ]
+  ]
+ },
+ "crane": {
+  "pass": [
+   [
+    {
+     "type": "charge",
+     "x": -4.9,
+     "y": 7.24,
+     "delay": 0
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": -4.9,
+     "y": 7.24,
+     "delay": 0
+    }
+   ]
+  ]
+ },
+ "bowling": {
+  "pass": [
+   [
+    {
+     "type": "cut",
+     "x": 3,
+     "y": 5.4,
+     "delay": 0
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": 7,
+     "y": 5.4,
+     "delay": 0
+    },
+    {
+     "type": "charge",
+     "x": 7.2,
+     "y": 5.4,
+     "delay": 0
+    },
+    {
+     "type": "winch",
+     "x": -12.6,
+     "y": 2.99,
+     "delay": 0,
+     "side": 1
+    },
+    {
+     "type": "charge",
+     "x": -12.6,
+     "y": 4.81,
+     "delay": 1.25
+    },
+    {
+     "type": "charge",
+     "x": -7.93,
+     "y": 5.37,
+     "delay": 0
+    }
+   ]
+  ]
+ },
+ "car-park": {
+  "pass": [
+   [
+    {
+     "type": "charge",
+     "x": 0,
+     "y": 5.05,
+     "delay": 0
+    },
+    {
+     "type": "charge",
+     "x": 10,
+     "y": 3.7,
+     "delay": 1.25
+    },
+    {
+     "type": "charge",
+     "x": 10,
+     "y": 6.4,
+     "delay": 0
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": -7.88,
+     "y": 5.05,
+     "delay": 0
+    },
+    {
+     "type": "charge",
+     "x": -7.88,
+     "y": 15.84,
+     "delay": 0
+    },
+    {
+     "type": "charge",
+     "x": -7.88,
+     "y": 2.35,
+     "delay": 0
+    },
+    {
+     "type": "charge",
+     "x": 10,
+     "y": 3.7,
+     "delay": 0.75
+    },
+    {
+     "type": "charge",
+     "x": -10,
+     "y": 9.09,
+     "delay": 0.5
+    }
+   ]
+  ]
+ },
+ "coaster": {
+  "pass": [
+   [
+    {
+     "type": "charge",
+     "x": -7.5,
+     "y": 6.97,
+     "delay": 2.75
+    },
+    {
+     "type": "charge",
+     "x": 7.95,
+     "y": 3.13,
+     "delay": 1.25
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": -7.5,
+     "y": 6.97,
+     "delay": 2.75
+    },
+    {
+     "type": "charge",
+     "x": 7.95,
+     "y": 3.13,
+     "delay": 1.25
+    }
+   ]
+  ]
+ },
+ "chimney": {
+  "pass": [
+   [
+    {
+     "type": "charge",
+     "x": 0.85,
+     "y": 0.6,
+     "delay": 1.25
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": -0.67,
+     "y": 11.39,
+     "delay": 0
+    },
+    {
+     "type": "charge",
+     "x": 0.85,
+     "y": 0.6,
+     "delay": 0
+    }
+   ]
+  ]
+ },
+ "windmill": {
+  "pass": [
+   [
+    {
+     "type": "charge",
+     "x": -1.67,
+     "y": 2.4,
+     "delay": 0
+    },
+    {
+     "type": "cut",
+     "x": 1.17,
+     "y": 1.95
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": 1.67,
+     "y": 2.4,
+     "delay": 0
+    },
+    {
+     "type": "charge",
+     "x": 1.17,
+     "y": 1.95,
+     "delay": 0
+    }
+   ]
+  ]
+ },
+ "church": {
+  "pass": [
+   [
+    {
+     "type": "ball",
+     "x": -3.35,
+     "y": 3,
+     "side": -1
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "ball",
+     "x": -3.35,
+     "y": 3,
+     "side": -1
+    }
+   ]
+  ]
+ },
+ "clock-tower": {
+  "pass": [
+   [
+    {
+     "type": "charge",
+     "x": 0.7,
+     "y": 1.5,
+     "delay": 0
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": 0,
+     "y": 1.5,
+     "delay": 0
+    },
+    {
+     "type": "charge",
+     "x": -2.6,
+     "y": 1.5,
+     "delay": 0.25
+    },
+    {
+     "type": "charge",
+     "x": -2.6,
+     "y": 3.85,
+     "delay": 0.25
+    },
+    {
+     "type": "charge",
+     "x": 2.6,
+     "y": 1.5,
+     "delay": 0
+    }
+   ]
+  ]
+ },
+ "viaduct": {
+  "pass": [
+   [
+    {
+     "type": "charge",
+     "x": 0.21,
+     "y": 0.9,
+     "delay": 0.25
+    },
+    {
+     "type": "charge",
+     "x": -6.21,
+     "y": 2.7,
+     "delay": 0
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": -6.21,
+     "y": 0.9,
+     "delay": 2
+    },
+    {
+     "type": "ball",
+     "x": 6.21,
+     "y": 0.9,
+     "side": 1
+    }
+   ]
+  ]
+ },
+ "sawtooth": {
+  "pass": [
+   [
+    {
+     "type": "charge",
+     "x": 15.5,
+     "y": 4,
+     "delay": 0
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": 15.5,
+     "y": 4,
+     "delay": 0
+    }
+   ]
+  ]
+ },
+ "headframe": {
+  "pass": [
+   [
+    {
+     "type": "charge",
+     "x": -1.65,
+     "y": 5.6,
+     "delay": 0
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": -1.65,
+     "y": 5.6,
+     "delay": 0
+    }
+   ]
+  ]
+ },
+ "radio-mast": {
+  "pass": [
+   [
+    {
+     "type": "ball",
+     "x": 0,
+     "y": 11.56,
+     "side": 1
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "ball",
+     "x": 0,
+     "y": 11.56,
+     "side": 1
+    }
+   ]
+  ]
+ },
+ "power-station": {
+  "pass": [
+   [
+    {
+     "type": "charge",
+     "x": 10.25,
+     "y": 2.55,
+     "delay": 0.75
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": 10.25,
+     "y": 2.55,
+     "delay": 0.75
+    }
+   ]
+  ]
+ },
+ "picture-palace": {
+  "pass": [
+   [
+    {
+     "type": "charge",
+     "x": 13.8,
+     "y": 6.45,
+     "delay": 0
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": -12.43,
+     "y": 3.35,
+     "delay": 1
+    },
+    {
+     "type": "charge",
+     "x": 13.8,
+     "y": 8.55,
+     "delay": 0
+    }
+   ]
+  ]
+ },
+ "flats": {
+  "pass": [
+   [
+    {
+     "type": "charge",
+     "x": -2.6,
+     "y": 3.5,
+     "delay": 0
+    },
+    {
+     "type": "charge",
+     "x": 4.07,
+     "y": 2.9,
+     "delay": 0
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": -2.6,
+     "y": 3.5,
+     "delay": 0
+    },
+    {
+     "type": "charge",
+     "x": 4.07,
+     "y": 2.9,
+     "delay": 0
+    }
+   ]
+  ]
+ },
+ "hanging-offices": {
+  "pass": [
+   [
+    {
+     "type": "ball",
+     "x": -1.05,
+     "y": 19.49,
+     "side": 1
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": -8.39,
+     "y": 19.61,
+     "delay": 0
+    },
+    {
+     "type": "cut",
+     "x": 2.72,
+     "y": 22.61
+    }
+   ]
+  ]
+ },
+ "mercer-court": {
+  "pass": [
+   [
+    {
+     "type": "cut",
+     "x": -5,
+     "y": 6.69,
+     "delay": 0
+    },
+    {
+     "type": "cut",
+     "x": 7.2,
+     "y": 2.29,
+     "delay": 0
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": 6.55,
+     "y": 2.92,
+     "delay": 0
+    },
+    {
+     "type": "charge",
+     "x": -2,
+     "y": 24.9,
+     "delay": 0
+    },
+    {
+     "type": "winch",
+     "x": -12,
+     "y": 27,
+     "delay": 0,
+     "side": -1
+    }
+   ]
+  ]
+ },
+ "museum": {
+  "pass": [
+   [
+    {
+     "type": "ball",
+     "x": -1.5,
+     "y": 0.45,
+     "side": -1
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "ball",
+     "x": -1.5,
+     "y": 0.45,
+     "side": -1
+    },
+    {
+     "type": "charge",
      "x": 1.5,
-     "y": 1.1,
+     "y": 5.55,
+     "delay": 3
+    }
+   ]
+  ]
+ },
+ "head-office": {
+  "pass": [
+   [
+    {
+     "type": "cut",
+     "x": -1.77,
+     "y": 12.29
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": 10.9,
+     "y": 0.39,
+     "delay": 0
+    },
+    {
+     "type": "charge",
+     "x": 10.9,
+     "y": 1.3,
+     "delay": 0
+    },
+    {
+     "type": "charge",
+     "x": 9.1,
+     "y": 6.5,
+     "delay": 0
+    },
+    {
+     "type": "cut",
+     "x": 1.77,
+     "y": 12.29
+    }
+   ]
+  ]
+ },
+ "skyscraper": {
+  "pass": [
+   [
+    {
+     "type": "cut",
+     "x": -8,
+     "y": 20.34
+    },
+    {
+     "type": "ball",
+     "x": 7.48,
+     "y": 12.84,
+     "side": 1
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "cut",
+     "x": -8,
+     "y": 20.34
+    },
+    {
+     "type": "ball",
+     "x": 7.48,
+     "y": 12.84,
+     "side": 1
+    }
+   ]
+  ]
+ },
+ "upside-down": {
+  "pass": [
+   [
+    {
+     "type": "cut",
+     "x": 1.4,
+     "y": 0.45
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "cut",
+     "x": 1.4,
+     "y": 0.45
+    }
+   ]
+  ]
+ },
+ "needle": {
+  "pass": [
+   [
+    {
+     "type": "charge",
+     "x": 0,
+     "y": 4.16,
+     "delay": 0
+    },
+    {
+     "type": "ball",
+     "x": 1.26,
+     "y": 14,
+     "side": -1
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": 0,
+     "y": 4.16,
+     "delay": 0
+    },
+    {
+     "type": "charge",
+     "x": -0.9,
+     "y": 25.96,
+     "delay": 3
+    },
+    {
+     "type": "charge",
+     "x": 1.1,
+     "y": 18.97,
+     "delay": 0
+    },
+    {
+     "type": "ball",
+     "x": 1.26,
+     "y": 14,
+     "side": -1
+    }
+   ]
+  ]
+ },
+ "pagoda": {
+  "pass": [
+   [
+    {
+     "type": "charge",
+     "x": 6.4,
+     "y": 2.6,
+     "delay": 0
+    },
+    {
+     "type": "cut",
+     "x": 0,
+     "y": 2
+    }
+   ]
+  ],
+  "best": [
+   [
+    {
+     "type": "charge",
+     "x": -5.48,
+     "y": 8.4,
+     "delay": 0
+    },
+    {
+     "type": "charge",
+     "x": 4.9,
+     "y": 9.15,
+     "delay": 1.25
+    },
+    {
+     "type": "ball",
+     "x": 0,
+     "y": 8.4,
+     "side": -1
+    },
+    {
+     "type": "charge",
+     "x": 4.87,
+     "y": 19.67,
      "delay": 0
     }
    ]
