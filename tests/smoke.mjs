@@ -20,6 +20,7 @@ const fall = async () => { await pg.click('[data-act=push]'); for (let i = 0; i 
 
 await open('?manual&fresh'); check('title screen', await view() === 'title'); await shot('1-title');
 await pg.click('[data-act=start]'); check('a new firm starts at the shed', await st(() => __pw.app.site.id) === 'shed'); await shot('2-shed');
+check('the bottom right corner is free for the fullscreen icon of itch.io', await st(() => !document.elementFromPoint(innerWidth - 24, innerHeight - 24)?.closest('button')) && await st(() => document.querySelector('#plunger').getBoundingClientRect().right <= innerWidth - 50));
 { // a panel is refused, a charge can be taken back
   const w = await st(() => { const b = __pw.app.job.w.bodies.find((q) => q.kind === 'wall'); return __pw.page(b.x, b.y); }); await pg.mouse.click(w.x, w.y); check('a panel takes no charge', await st(() => __pw.app.job.plan.length) === 0);
   await place(plans.shed.best[0][0]); check('a click places a charge', await st(() => __pw.app.job.plan.length) === 1); const c = await at(plans.shed.best[0][0]); await pg.mouse.click(c.x, c.y, { button: 'right' }); check('a right click takes it back', await st(() => __pw.app.job.plan.length) === 0);
