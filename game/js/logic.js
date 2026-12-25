@@ -3,6 +3,7 @@ import { UPGRADES, UP, upCost, gearFor, feeAt, nice, STAMP_PAY, SCRAP_PAY, OPEN_
 import { SITES, SITE } from './sites/index.js';
 import { ODD, oddSite } from './odd.js';
 import { FLAT } from './job.js';
+import { percent, short } from './format.js';
 
 export const STAMPS = ['flat', 'safe', 'thrift'];
 
@@ -28,6 +29,7 @@ export class Game {
     let ahead = 0; for (const s of SITES) { if (s.index >= site.index) break; if (!this.isDone(s.id)) ahead++; }
     return ahead <= OPEN_AHEAD;
   }
+  openDistricts() { let n = 0; for (const s of SITES) if (this.isOpen(s)) n = Math.max(n, s.district + 1); return n; }
   nextSite() { return SITES.find((s) => !this.isDone(s.id) && this.isOpen(s)) || null; }
   site(id) { return SITE[id] || (String(id).startsWith('odd-') ? this.oddJob(Number(id.slice(4))) : null); }
 
@@ -61,16 +63,17 @@ export class Game {
     this.stats.jobs++; this.stats.pushes += job.pushes; this.stats.charges += job.used.charges;
     if (!job.passed || job.replay) return bill;
     const add = (name, v) => { bill.lines.push([name, v]); bill.total += v; };
-    if (site.odd || !was.done) { bill.first = !site.odd; add('Fee', nice(this.fee(site) * (job.down >= FLAT ? 1 : job.down))); }
+    if (site.odd || !was.done) { bill.first = !site.odd; const fee = this.fee(site), pct = percent(job.down); add(job.down >= FLAT ? 'Fee' : `Fee, ${pct}% of $${short(fee)}`, job.down >= FLAT ? fee : Math.round(fee * pct / 100)); }
     for (const k of STAMPS) if (st[k]) { bill.stamps[k] = true; if (site.odd || !was[k]) { bill.fresh[k] = true; add(STAMP_NAME[k], this.stampPay(site)); } }
     if (st.flat) this.stats.flat++;
-    const before = this.doneCount;
+    const before = this.doneCount, shut = this.openDistricts();
     if (site.odd) { this.oddDone++; delete this.scrapped[site.id]; this.odd = this.odd.filter((n) => 'odd-' + n !== site.id); this.deal(); } else {
-      this.sites[site.id] = { done: true, best: Math.max(was.best || 0, Math.round(job.down * 100)), ...Object.fromEntries(STAMPS.map((k) => [k, !!(was[k] || st[k])])) };
-      if (bill.first && this.doneCount % 5 === 0) { bill.district = this.doneCount / 5; this.odd = []; this.deal(); }
+      this.sites[site.id] = { done: true, best: Math.max(was.best || 0, percent(job.down)), ...Object.fromEntries(STAMPS.map((k) => [k, !!(was[k] || st[k])])) };
+      if (bill.first && this.doneCount % 5 === 0) { this.odd = []; this.deal(); }
       if (bill.first && this.doneCount === SITES.length) { bill.ending = !this.ended; this.ended = true; }
     }
     bill.opened = before !== this.doneCount;
+    if (this.openDistricts() > shut) bill.district = shut; // the number of the street that has just opened
     bill.perfect = STAMPS.every((k) => st[k]) && Object.keys(bill.fresh).length > 0;
     this.gain(bill.total); return bill;
   }
@@ -87,6 +90,8 @@ export class Game {
   // ------------------------------------------------------------ the yard
   yardOf(site) { const s = this.sites[site.id]; if (!s?.done) return 0; let n = 0; for (const k of STAMPS) if (s[k]) n++; return feeAt(site.index) * YARD_RATE * (1 + YARD_STAMP * n); }
   yardRate() { const m = crewAt(this.level('crew')) * truckAt(this.level('truck')); if (!m) return 0; let r = 0; for (const s of SITES) r += this.yardOf(s); return r * m; }
+  // What the yard would earn with one more level of an upgrade.
+  yardWith(id) { const had = this.up[id]; this.up[id] = this.level(id) + 1; const v = this.yardRate(); if (had === undefined) delete this.up[id]; else this.up[id] = had; return v; }
   tick(dt) { const v = this.yardRate() * dt; this.gain(v); this.stats.salvage += v; this.stats.time += dt; return v; }
   offlineHours() { return 1 + this.level('night'); }
   away(sec) { if (!(sec > 60)) return 0; const v = this.yardRate() * OFFLINE_SHARE * Math.min(sec, this.offlineHours() * 3600); this.gain(v); this.stats.salvage += v; return v; }

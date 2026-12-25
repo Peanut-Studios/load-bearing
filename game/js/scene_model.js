@@ -3,6 +3,7 @@
 // thumbnails and the cover.
 import { cv, rng, hash, strHash, clamp, LOOK, tone, fillMat, darker, alpha } from './scene_tex.js';
 import { SKINS, FREE, skinLook } from './scene_skins.js';
+import { force } from './format.js';
 
 const TAU = Math.PI * 2;
 export const depthOf = (t) => 0.4 + 0.008 * t;              // how thick the model is, in units
@@ -182,7 +183,7 @@ function rag(out, b, from, ox, oy, k) {
 }
 function tape(g, view, fronts, top) {
   const { k, ox, oy } = view, rows = HOT.map(() => []);
-  for (const b of fronts) { if (b.group !== 'main') continue; const f = clamp(b.load / top, 0, 1); rows[Math.min(HOT.length - 1, Math.floor(Math.sqrt(f) * HOT.length))].push(b); }
+  for (const b of fronts) { if (b.group !== 'main') continue; const f = clamp(force(b) / top, 0, 1); rows[Math.min(HOT.length - 1, Math.floor(Math.sqrt(f) * HOT.length))].push(b); }
   g.globalAlpha = 0.8;
   rows.forEach((list, i) => { if (!list.length) return; const p = []; g.fillStyle = HOT[i]; g.beginPath(); for (const b of list) { if (b.r) { const x = ox + b.x * k, y = oy - b.y * k; g.moveTo(x + b.r * k, y); g.arc(x, y, b.r * k, 0, TAU); } else { p.length = 0; pushBox(p, b, ox, oy, k); quad(g, p, 0); } } g.fill(); });
   g.globalAlpha = 1; g.strokeStyle = 'rgba(20,16,40,.7)'; g.lineWidth = 1; g.beginPath(); for (const b of fronts) if (b.group === 'main' && !b.r) { const p = []; pushBox(p, b, ox, oy, k, -0.5); quad(g, p, 0); } g.stroke();

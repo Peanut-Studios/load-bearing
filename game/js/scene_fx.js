@@ -5,7 +5,7 @@ import { skinOf } from './scene_model.js';
 import { FONT, grad } from './scene_skins.js';
 
 const TAU = Math.PI * 2, MAX_PUFF = 76, MAX_BIT = 320, R = rng(99);
-const puffs = [], dusts = [], flames = [];
+const puffs = [], dusts = [], flames = [], tints = []; // tints: coloured smoke, painted the first time it is needed
 let flash = null, glow = null;
 function cotton(seed, lo, mid, hi) {
   const N = 168, c = cv(N, N), g = c.getContext('2d'), r = rng(seed), m = N / 2, lumps = [];
@@ -31,9 +31,10 @@ export function warmUp() {
   for (let i = 0; i < 6; i++) flames.push(flame(50 + i));
   flash = radial([0, 'rgba(255,255,255,1)'], [0.35, 'rgba(255,252,226,.95)'], [0.65, 'rgba(255,226,130,.45)'], [1, 'rgba(255,200,90,0)']); glow = radial([0, 'rgba(255,70,30,.85)'], [0.4, 'rgba(255,50,20,.38)'], [1, 'rgba(255,40,10,0)']);
 }
+function tinted() { if (!tints.length) [['#f08db5', '#ffd3e3'], ['#7cc3ee', '#d3edff'], ['#f3cd55', '#fff1bd'], ['#f08db5', '#ffd3e3'], ['#7cc3ee', '#d3edff']].forEach(([lo, mid], i) => tints.push(cotton(11 + i, lo, mid, '#ffffff'))); return tints; }
 // Cotton in many sizes, so that a frame only copies pictures and never scales or turns them.
 const mips = new Map();
-function wool(set, i, s) { const n = Math.round(Math.log(s / 10) / 0.12); if (n < 0) return null; const key = (set === dusts ? 1000 : 0) + i * 100 + n; let c = mips.get(key); if (!c) { const q = Math.round(10 * Math.exp(n * 0.12)); c = cv(q, q); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.translate(q / 2, q / 2); g.rotate(n * 0.4 + i); const z = q / 168; g.scale(z, z); g.drawImage(set[i], -84, -84); mips.set(key, c); } return c; }
+function wool(set, i, s) { const n = Math.round(Math.log(s / 10) / 0.12); if (n < 0) return null; const key = (set === dusts ? 1000 : set === tints ? 2000 : 0) + i * 100 + n; let c = mips.get(key); if (!c) { const q = Math.round(10 * Math.exp(n * 0.12)); c = cv(q, q); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.translate(q / 2, q / 2); g.rotate(n * 0.4 + i); const z = q / 168; g.scale(z, z); g.drawImage(set[i], -84, -84); mips.set(key, c); } return c; }
 // The bang: tissue paper flames in stop motion, seven pictures for each of three bangs. R: reach in pixels.
 const bangs = new Map();
 function bang(R, v, f) {
@@ -55,7 +56,7 @@ export class Fx {
   clear() { this.big = []; this.bits = []; this.marks = []; this.shake = 0; this.sx = 0; this.sy = 0; this.phase = 0; this.room = 0; }
   get busy() { return this.big.length + this.bits.length + this.marks.length > 0 || this.shake > 0.3; }
   bit(x, y, w, h, c, v, up = 1, life = 1.1) { if (this.bits.length >= MAX_BIT) return; const a = R() * TAU, q = v * (0.3 + R()); this.bits.push({ x, y, w, h, c, vx: Math.cos(a) * q, vy: Math.sin(a) * q + up * v * 0.6, a: R() * 3, va: (R() - 0.5) * 16, age: 0, life: life * (0.7 + R() * 0.7), fall: 14 }); }
-  puff(x, y, s, vx, vy, life, dust, late = 0) { if (this.big.length >= (this.light ? 44 : MAX_PUFF)) { const i = this.big.findIndex((p) => p.kind === 'puff' && p.age > p.life * 0.5); if (i < 0) return; this.big.splice(i, 1); } this.big.push({ kind: 'puff', set: dust ? dusts : puffs, i: (R() * 5) | 0, x, y, s, vx, vy, a: R() * TAU, va: (R() - 0.5) * 0.5, age: -late, life }); }
+  puff(x, y, s, vx, vy, life, dust, late = 0) { if (this.big.length >= (this.light ? 44 : MAX_PUFF)) { const i = this.big.findIndex((p) => p.kind === 'puff' && p.age > p.life * 0.5); if (i < 0) return; this.big.splice(i, 1); } this.big.push({ kind: 'puff', set: dust ? dusts : this.tint ? tinted() : puffs, i: (R() * 5) | 0, x, y, s, vx, vy, a: R() * TAU, va: (R() - 0.5) * 0.5, age: -late, life }); }
   blast(e, k) {
     const q = e.radius, u = q * 0.62; this.big.push({ kind: 'flash', x: e.x, y: e.y, s: q * 2.6, age: 0, life: 0.13, vx: 0, vy: 0, a: 0, va: 0 });
     this.big.push({ kind: 'bang', i: (this.count = (this.count || 0) + 1) % 3, x: e.x, y: e.y, s: q, vx: 0, vy: 0, a: 0, va: 0, age: 0, life: 0.52 });
@@ -89,7 +90,7 @@ export class Fx {
     this.phase += dt;
     const step = (l) => { let n = 0; for (const p of l) { p.age += dt; if (p.age < p.life) l[n++] = p; } l.length = n; };
     step(this.big); step(this.bits); step(this.marks);
-    const drag = Math.max(0, 1 - 3.4 * dt); for (const p of this.big) if (p.age > 0) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= drag; p.vy = p.vy * drag + (p.kind === 'puff' && p.set === puffs ? 0.5 * dt : 0); if (p.kind === 'puff' && p.y < p.s * 0.16) p.y = p.s * 0.16; p.a += p.va * dt; }
+    const drag = Math.max(0, 1 - 3.4 * dt); for (const p of this.big) if (p.age > 0) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= drag; p.vy = p.vy * drag + (p.kind === 'puff' && p.set !== dusts ? 0.5 * dt : 0); if (p.kind === 'puff' && p.y < p.s * 0.16) p.y = p.s * 0.16; p.a += p.va * dt; }
     const d2 = Math.max(0, 1 - 1.3 * dt); for (const p of this.bits) { p.vy -= p.fall * dt; p.vx *= d2; p.vy *= d2; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt; if (p.y < 0.04) { p.y = 0.04; p.vy *= -0.3; p.vx *= 0.5; p.va *= 0.4; } }
     this.shake *= Math.max(0, 1 - 7 * dt); if (this.shake < 0.3) this.shake = 0;
     this.sx = this.shake * Math.sin(this.phase * 71); this.sy = this.shake * 0.8 * Math.sin(this.phase * 93 + 1);

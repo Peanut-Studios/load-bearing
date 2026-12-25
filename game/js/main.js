@@ -5,8 +5,9 @@ import { SITES } from './sites/index.js';
 import { Scene } from './scene.js';
 import { Sound } from './audio.js';
 import { SaveStore, encodeSave, decodeSave } from './save.js';
-import { money, clock } from './format.js';
+import { money, clock, percent } from './format.js';
 import * as ui from './ui.js';
+import { dudText, dudAt, tooTough } from './tips.js';
 
 const { $ } = ui, params = new URLSearchParams(location.search), MANUAL = params.has('manual');
 const store = new SaveStore({ key: 'load-bearing.save.v1', db: 'load-bearing' });
@@ -17,10 +18,11 @@ const play = (n, o) => app.sound.play(n, o);
 // ------------------------------------------------------------------ saving
 const save = () => { const o = app.game.toJSON(); o.opts = app.opts; return store.write(o); };
 function takeSave(o) { app.game = Game.fromJSON(o); if (o?.opts) for (const k of Object.keys(app.opts)) if (typeof o.opts[k] === typeof app.opts[k]) app.opts[k] = o.opts[k]; applyOpts(); }
+function applyLook() { const g = app.game; document.body.classList.toggle('gold', g.level('gold') > 0); if (app.scene) app.scene.look = { smoke: g.level('smoke') > 0, brass: g.level('pins') > 0 }; } // what is bought for show
 function applyOpts() { app.sound.setVolume({ sfx: app.opts.sfx, music: app.opts.music }); if (app.scene) app.scene.quality = app.opts.quality; }
 
 // ------------------------------------------------------------------ views
-function setView(v) { app.view = v; document.body.dataset.view = v; ui.tip(null); if (v !== 'site') ui.pop(app, null); }
+function setView(v) { app.view = v; $('toasts').textContent = ''; document.body.dataset.view = v; ui.tip(null); if (v !== 'site') ui.pop(app, null); }
 function office() {
   ui.closeModal(); app.replay = null; app.sound.rumble(0); app.tab = undefined; setView('office'); ui.office(app); play('page');
   if (app.pending) { play(app.pending, {}); app.pending = null; }
@@ -31,18 +33,19 @@ function openSite(id, { quiet = false } = {}) {
   app.site = site; app.game.last = id; ui.closeModal(); app.replay = null; app.bill = null; setView('site'); build(site); if (!quiet) play('open'); hint();
 }
 function build(site) {
-  app.job = new Job(site, app.game.gear); app.job.joints0 = app.job.w.joints.length; app.sel = app.hover = app.ghost = null; app.tool = 'charge'; acc = 0; app.sound.rumble(0); clearTimeout(app.later); app.falling = false;
+  app.job = new Job(site, app.game.gear); app.job.joints0 = app.job.w.joints.length; applyLook(); app.sel = app.hover = app.ghost = null; app.tool = 'charge'; acc = 0; app.sound.rumble(0); clearTimeout(app.later); app.falling = false;
   app.scene.setInsets(insets()); app.scene.setJob(app.job); document.body.dataset.state = 'plan'; app.pushing = false; $('plunger').classList.remove('down');
   ui.sheet(app.game, app.job); ui.tray(app); ui.purse(app.game); ui.fall(app.job, false); ui.pop(app, null); wake();
 }
 const insets = () => (app.view === 'title' ? { left: 0, top: innerHeight * 0.46, right: 0, bottom: 96 } : innerWidth > 820 && innerHeight > 560 ? { left: 272, top: 62, right: 10, bottom: 112 } : { left: 8, top: 70, right: 8, bottom: 122 });
-function rebuild() { ui.closeModal(); app.replay = null; build(app.site); play('page'); hint(); }
+function rebuild() { ui.closeModal(); $('toasts').textContent = ''; app.replay = null; build(app.site); play('page'); hint(); }
 
 function hint() {
   const g = app.game, j = app.job; if (app.view !== 'site' || app.replay) { ui.note(''); return; }
   if (!g.doneCount && j.b.index === 0 && !j.b.odd) {
     ui.note(j.state === 'run' ? '' : j.plan.length ? 'Now push the <b>plunger</b>. Or press Space.' : 'The roof stands on two posts. <b>Click a post</b> to stick a charge on it.');
   } else if (g.doneCount === 1 && j.state === 'plan' && !j.plan.length && !g.seen.point) { ui.note('Point at a piece to see what it <b>carries</b>. Find the one that holds up the rest.'); g.seen.point = 1; }
+  else if (j.state === 'plan' && !g.seen.joint && g.doneCount > 1 && app.tough) { ui.note('Too tough for a charge? <b>Go for its ends.</b> A red star marks a joint that will break, red stripes a piece that will be wrecked.'); g.seen.joint = 1; }
   else if (g.level('fuse') && !g.seen.fuse && j.plan.length) { ui.note('Click a charge to set its <b>fuse</b>. What goes first decides which way it falls.'); g.seen.fuse = 1; }
   else if (j.state !== 'plan' || j.plan.length) ui.note('');
 }
@@ -59,12 +62,13 @@ function point(px, py) {
   app.hover = over ? null : b; app.ghost = null;
   if (!over && left && ((b && b.kind !== 'wall') || (app.tool === 'ball' && w.y > 0.5))) { const s = b && app.tool !== 'ball' ? app.job.where({ body: b, ...app.job.spot(b, w.x, w.y) }) : w; app.ghost = { type: app.tool, x: s.x, y: s.y, side: defaultSide(app.tool, s.x) }; }
   if (b && b !== was) play('hover');
-  ui.tip(b && !over ? ui.pieceTip(b, app.job.gear, app.tool) : null, px, py); document.body.style.cursor = over || app.ghost ? 'pointer' : ''; wake();
+  const text = !over && (b || (app.tool === 'ball' && app.ghost)) ? ui.pieceTip(app.job, b, app.tool, app.ghost) : null; ui.tip(text, px, py);
+  if (b && !over && app.tool === 'charge' && !app.game.seen.joint && !app.tough && tooTough(app.job, b)) { app.tough = true; hint(); } document.body.style.cursor = over || app.ghost ? 'pointer' : ''; wake();
 }
 function select(it) { app.sel = it; ui.pop(app, it ? app.scene.toPage(it.x, it.y) : null); wake(); }
 function placeAt(px, py) {
   if (!planning()) return null;
-  const over = itemAt(px, py); if (over) { play('click'); select(over === app.sel ? null : over); return over; }
+  const over = itemAt(px, py); if (over) { play('click'); select(over); return over; }
   const w = app.scene.toWorld(px, py), side = defaultSide(app.tool, w.x), body = app.tool === 'ball' ? null : app.job.pick(w.x, w.y, reach());
   if (app.tool !== 'ball' && !body) { select(null); return null; }
   if (body && body.kind === 'wall') { play('denied'); ui.toast('That panel holds nothing up. Go for a post or a beam.'); return null; }
@@ -72,16 +76,18 @@ function placeAt(px, py) {
   if (!app.job.left[stock]) { play('denied'); ui.toast(app.tool === 'charge' ? 'No charges left. Click one to take it back.' : 'None left for this job.'); return null; }
   const it = app.job.place(app.tool, { x: w.x, y: w.y, side, body }); if (!it) return null;
   play({ charge: 'place', cut: 'cutmark', winch: 'hook', ball: 'ballready' }[app.tool]); app.ghost = null;
-  select(it.type === 'winch' || it.type === 'ball' || (it.type === 'charge' && app.job.gear.fuse) ? it : null); ui.tray(app); ui.tip(null); hint(); return it;
+  select(it.type === 'winch' || it.type === 'ball' || (it.type === 'charge' && app.job.gear.fuse) ? it : null); planned(); ui.tip(null); hint();
+  if (it.type === 'charge') { const t = dudAt(app.job, it); if (t) ui.toast(t, 5000); } return it;
 }
-function remove(it) { if (it && app.job.remove(it)) { play('remove'); select(null); ui.tray(app); hint(); } }
+function remove(it) { if (it && app.job.remove(it)) { play('remove'); select(null); planned(); hint(); } }
+function planned() { ui.tray(app); ui.sheet(app.game, app.job); }
 function setDelay(it, d) { const was = it.delay; app.job.setDelay(it, it.delay + d); if (it.delay !== was) play('delay', { v: it.delay / app.job.gear.fuse }); else play('denied'); select(it); }
 
 // ------------------------------------------------------------------ the plunger
 function push() {
   const j = app.job; if (!planning()) return;
   if (!j.plan.length) { if (j.state === 'still' && j.passed) getPaid(); else { play('denied'); ui.toast('Place a charge first.'); } return; }
-  select(null); app.hover = app.ghost = null; ui.tip(null); ui.note(''); app.pushing = true; $('plunger').classList.add('down'); play('plunger');
+  select(null); app.hover = app.ghost = null; ui.tip(null); ui.note(''); $('toasts').textContent = ''; app.pushing = true; $('plunger').classList.add('down'); play('plunger');
   if (MANUAL) go(); else app.later = setTimeout(go, 200); // the handle hits the box
 }
 function go() {
@@ -92,10 +98,10 @@ function go() {
 function settled() {
   const j = app.job; app.falling = false; app.sound.rumble(0); document.body.dataset.state = 'still'; $('plunger').classList.remove('down');
   if (app.replay) { const r = app.replay; if (r.i < r.history.length) { replayPush(); return; } app.replay = null; if (app.bill) ui.bill(app, app.bill); else fail(); ui.tray(app); return; }
-  const tools = j.left.charges + j.left.balls + j.left.winches; ui.tray(app);
+  const tools = j.left.charges + j.left.balls + j.left.winches + j.left.cuts, dud = dudText(j); planned();
   if (j.passed && (j.stamps().flat || !tools)) later(getPaid, 450);
-  else if (j.passed) { play('passed'); ui.toast(`${Math.floor(j.down * 100)}% down. That passes: get paid, or place more to make it flat.`, 5000); }
-  else if (tools) { play('failed'); ui.toast(`${Math.floor(j.down * 100)}% down. Something still holds. You can place what is left and push again.`, 5000); } else later(fail, 450);
+  else if (j.passed) { play('passed'); ui.toast(`${percent(j.down)}% down. That passes: get paid, or place more to make it flat.`, 5000); }
+  else if (tools) { play('failed'); ui.toast(`${percent(j.down)}% down. ${dud || 'Something still holds.'} You can place what is left and push again.`, dud ? 8000 : 5000); } else later(fail, 450);
 }
 const later = (f, ms) => { clearTimeout(app.later); if (MANUAL) f(); else app.later = setTimeout(f, ms); };
 function getPaid() {
@@ -105,8 +111,7 @@ function getPaid() {
 const STAMP_TIMES = (b) => ['flat', 'safe', 'thrift'].forEach((k, i) => { if (b.stamps[k] && !MANUAL) setTimeout(() => play('stamp'), 400 + i * 200); });
 function fail() {
   const j = app.job, g = app.game; app.bill = null; g.stats.jobs++; if (!j.replay) save(); play('failed'); ui.fall(j, false);
-  const tough = j.gear.power < 9 ? '' : '';
-  ui.failed(app, tough || (j.down < 0.05 ? 'It hardly noticed. Point at the pieces and see which one carries the most.' : j.down < 0.4 ? 'Part of it came down and the rest found another way to stand. What does the rest lean on?' : 'So close. Take out one more support, or let one side go a little earlier.'));
+  const dud = dudText(j); ui.failed(app, (dud ? dud + ' ' : '') + (j.down < 0.05 ? 'It hardly noticed. Point at the pieces and see which one carries the most.' : j.down < 0.4 ? 'Part of it came down and the rest found another way to stand. What does the rest lean on?' : 'So close. Take out one more support, or let one side go a little earlier.'));
 }
 function startReplay() {
   const history = app.job.history; ui.closeModal(); const bill = app.bill; build(app.site); app.job.replay = true; app.bill = bill; app.replay = { history, i: 0 }; ui.tray(app); ui.note(''); replayPush();
@@ -126,7 +131,7 @@ function stepOnce() {
   app.sound.handle(ev, { scale: Math.min(1, j.box.t / 38), slow });
   let mv = 0, all = 0; for (const b of j.w.bodies) if (b.m && b.group === 'main') { all += b.m; if (b.im) mv += b.m * Math.min(1, Math.abs(b.vy) / 7); }
   app.sound.rumble(all ? Math.min(1, 1.5 * mv / all) : 0);
-  for (const e of ev) if (e.type === 'oops' && !app.replay) ui.toast(`You hit ${e.thing.name}.`);
+  for (const e of ev) if (e.type === 'oops') { if (!app.replay) ui.toast(`${ui.thingLost(e.thing)}. No Good neighbour this time.`); ui.sheet(app.game, j); }
 }
 // The rules run at 60 steps a second whatever the screen does; the picture blends the last two steps.
 function blended(a, f) {
@@ -134,7 +139,7 @@ function blended(a, f) {
   f(); for (const b of bs) { b.x = b.tx; b.y = b.ty; b.c = b.tc; b.s = b.ts; }
 }
 function advance(dt, draw = true) {
-  const j = app.job; if (!j) return; const speed = app.slow || app.shift ? 0.25 : 1, sc = scene();
+  const j = app.job; if (!j) return; const speed = (app.slow || app.shift) && !j.resting ? 0.25 : 1, sc = scene(); // no slow motion for the last crumbs
   if (j.state === 'run') {
     acc += dt * speed; let n = 0; while (acc >= DT && j.state === 'run' && (n++ < 5 || MANUAL)) { acc -= DT; stepOnce(); } if (acc > DT) acc = 0;
     ui.fall(j, true); if (app.view === 'site') ui.purse(app.game);
@@ -166,7 +171,7 @@ const ACTS = {
   remove: () => remove(app.sel), flip: () => { app.sel.side *= -1; play('click'); wake(); }, delay: (t) => setDelay(app.sel, Number(t.dataset.v)),
   start: () => { play('click'); if (app.game.doneCount || app.game.oddDone) office(); else openSite('shed'); },
   export: async () => { const c = await encodeSave(app.game.toJSON()); $('code').value = c; try { await navigator.clipboard.writeText(c); ui.toast('Save copied.'); } catch { $('code').select(); ui.toast('Copy the text in the box.'); } },
-  import: async () => { const o = await decodeSave($('code').value); if (!o) { play('denied'); ui.toast('That is not a save code.'); return; } takeSave(o); await save(); ui.toast('Save loaded.'); office(); },
+  import: async () => { const o = await decodeSave($('code').value); if (!o) { play('denied'); ui.toast('That is not a save code.'); return; } takeSave(o); await save(); office(); ui.toast('Save loaded.'); },
   wipe: async (t) => { if (!t.dataset.sure) { t.dataset.sure = 1; t.textContent = 'Really? Click again'; play('denied'); return; } app.game = new Game(); await store.clear(); await save(); ui.closeModal(); title(); },
 };
 document.addEventListener('click', (ev) => {
@@ -175,7 +180,7 @@ document.addEventListener('click', (ev) => {
   else if (d.tool) { app.tool = d.tool; select(null); play('click'); ui.tray(app); wake(); }
   else if (d.site) openSite(d.site);
   else if (d.tab) { app.tab = Number(d.tab); play('page'); ui.office(app); }
-  else if (d.buy) { if (app.game.buy(d.buy)) { play(d.buy === 'crew' ? 'hire' : app.game.level(d.buy) === 1 ? 'unlock' : 'buy'); ui.shop(app); save(); } else play('denied'); }
+  else if (d.buy) { if (app.game.buy(d.buy)) { play(d.buy === 'crew' ? 'hire' : app.game.level(d.buy) === 1 ? 'unlock' : 'buy'); ui.shop(app); ui.fees(app.game); applyLook(); save(); } else play('denied'); }
   else if (d.opt) { app.opts[d.opt] = d.v; applyOpts(); play('click'); ui.settings(app); }
 });
 document.addEventListener('input', (ev) => { const v = ev.target.dataset?.vol; if (v) { app.opts[v] = Number(ev.target.value); applyOpts(); if (v === 'sfx') play('click'); } });
@@ -198,7 +203,7 @@ addEventListener('resize', () => { if (!app.scene) return; app.scene.resize(); i
 
 // ------------------------------------------------------------------ start
 function title() {
-  setView('title'); const g = app.game, s = SITES[(g.doneCount * 7 + 5) % SITES.length], old = g.doneCount || g.oddDone; app.site = s; app.job = new Job(s, g.gear); app.scene.setInsets(insets()); app.scene.setJob(app.job);
+  setView('title'); const g = app.game, s = SITES[(g.doneCount * 7 + 5) % SITES.length], old = g.doneCount || g.oddDone; app.site = s; app.job = new Job(s, g.gear); applyLook(); app.scene.setInsets(insets()); app.scene.setJob(app.job);
   $('title').innerHTML = `<h1><span>Load</span><span>Bearin<u>g</u></span></h1><div class="foot"><button class="btn red big" data-act="start">${old ? 'Back to work' : 'Start the firm'}</button><p>${old ? `${g.doneCount} of 40 sites flattened` : 'Find what holds it up. Take that away.'}</p></div>`; wake();
 }
 await Promise.all(['400 40px "Saira Stencil One"', '500 16px "Saira Semi Condensed"', '600 16px "Saira Semi Condensed"', '700 16px "Saira Semi Condensed"'].map((f) => document.fonts.load(f)));

@@ -1,7 +1,7 @@
 // District 1, Back Gardens. See docs/BUILDINGS.md for how to write a building.
 export default [
   { // Two posts and a heavy roof. Any post will do; the roof itself is too thick to blow up.
-    id: 'shed', name: 'Garden Shed', client: 'Mrs. Okafor', note: 'It leans. It has always leaned. I want it to stop.',
+    id: 'shed', name: 'Garden Shed', client: 'Mrs. Okafor', note: 'Two posts and a very heavy roof. The gnome likes it. I do not.',
     par: 1, line: 1.5, safe: 1.3, things: [['gnome', -3.4]],
     build(k) {
       k.col(-1.6, 0, 2.3, 0.32); k.col(1.6, 0, 2.3, 0.32);
@@ -20,7 +20,7 @@ export default [
     },
   },
   { // The trunk is too thick to blow. The house hangs on the two braces beside it, and they meet at one spot.
-    id: 'treehouse', name: 'Treehouse', client: 'Mr. and Mrs. Lindqvist', note: 'The children are 34 and 36 now. The house goes, the tree stays.',
+    id: 'treehouse', name: 'Treehouse', client: 'Mr. and Mrs. Lindqvist', note: 'The children are 34 and 36 now. House and crown can go. We keep the trunk.',
     par: 1, line: 3, safe: 1.7, things: [['gnome', 4.4]],
     build(k) {
       const trunk = k.col(0, 0, 3, 0.8, 'balsa', { skin: 'bark', hard: 2 });

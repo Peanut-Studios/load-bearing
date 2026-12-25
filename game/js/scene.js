@@ -5,7 +5,9 @@ import { cv, clamp, strHash } from './scene_tex.js';
 import { Shop, paintModel, cables, pushBox, depthOf, DEPTH_Y } from './scene_model.js';
 import { makeBack, plateSize } from './scene_back.js';
 import { Fx, prepareBang } from './scene_fx.js';
-import { lineStrip, pin, ring, cutMark, winch, leadBall, chain, craneHook, arcGhost, loadTag } from './scene_marks.js';
+import { lineStrip, pin, ring, cutMark, winch, leadBall, chain, craneHook, arcGhost, loadTag, doom } from './scene_marks.js';
+import { jointAt } from './physics.js';
+import { force, isPull } from './format.js';
 export { drawThumb } from './scene_thumb.js';
 
 const ZOOM_MIN = 0.8;
@@ -24,7 +26,7 @@ export class Scene {
   setInsets(o) { this.ins = { ...this.ins, ...o }; if (this.job) this.fit(); }
   setJob(job, { instant = false } = {}) {
     void instant; this.job = job; this.fx.clear(); this.zoom = this.goal = 1; this.mid = this.midGoal = 0; this.vy.fill(0); this.seen = [];
-    this.mass = 0; this.top = 1; for (const b of job.w.bodies) if (b.group === 'main' && b.m) { this.mass += b.m; if (b.load > this.top) this.top = b.load; }
+    this.mass = 0; this.top = 1; for (const b of job.w.bodies) if (b.group === 'main' && b.m) { this.mass += b.m; if (b.kind !== 'wall' && force(b) > this.top) this.top = force(b); }
     this.fit();
   }
   fit() { // the camera, the fronts and the table for this job at this size
@@ -51,7 +53,7 @@ export class Scene {
   toPage(x, y) { const v = this.view(false); return { x: (v.ox + x * v.k) / this.S, y: (v.oy - y * v.k) / this.S }; }
   get busy() { return this.fx.busy || Math.abs(this.zoom - this.goal) > 0.0015; }
 
-  handle(events) { if (events && events.length) this.fx.handle(events, this.k * this.zoom); }
+  handle(events) { this.fx.tint = !!(this.look && this.look.smoke); if (events && events.length) this.fx.handle(events, this.k * this.zoom); }
   update(dt) {
     const job = this.job; if (!job || !dt) return;
     const run = job.state === 'run';
@@ -84,13 +86,22 @@ export class Scene {
     const w = job.w; this.shadow(v);
     paintModel(g, v, w.bodies, this.shop, { tape: o.tape, top: this.top, light: this.light });
     cables(g, v, w.joints);
+    this.scorch(v);
     this.lineMark(v);
     if (o.hover && !o.hover.dead) { const p = [], b = o.hover; g.lineJoin = 'round'; g.beginPath(); if (b.r) g.arc(ox + b.x * k, oy - b.y * k, b.r * k + 2 * S, 0, 7); else { pushBox(p, b, ox, oy, k, 2 * S); g.moveTo(p[0], p[1]); g.lineTo(p[2], p[3]); g.lineTo(p[4], p[5]); g.lineTo(p[6], p[7]); g.closePath(); } g.strokeStyle = 'rgba(20,10,30,.55)'; g.lineWidth = 5.5 * S; g.stroke(); g.strokeStyle = '#fff36b'; g.lineWidth = 2.8 * S; g.stroke(); }
-    if (o.tape) { const list = w.bodies.filter((b) => b.group === 'main' && b.kind !== 'wall' && b.load > 0).sort((a, b) => b.load - a.load).slice(0, 3); const at = job.plan.map((q) => [ox + q.x * k + 14 * S, oy - q.y * k - 16 * S]); for (const b of list) { const x = ox + b.x * k; let y = oy - b.y * k, n = 0; while (n++ < 6 && at.some((q) => Math.abs(q[0] - x) < 52 * S && Math.abs(q[1] - y) < 21 * S)) y += 22 * S; at.push([x, y]); loadTag(g, x, y, b.load, S); } }
+    if (o.tape) { const all = w.bodies.filter((b) => b.group === 'main' && b.kind !== 'wall' && force(b) > 1).sort((a, b) => force(b) - force(a)), tie = all.find(isPull), list = all.slice(0, 3); if (tie && !list.includes(tie) && force(tie) > this.top * 0.03) list.push(tie); const at = job.plan.map((q) => [ox + q.x * k + 14 * S, oy - q.y * k - 16 * S]); for (const b of list) { const x = ox + b.x * k; let y = oy - b.y * k, n = 0; while (n++ < 6 && at.some((q) => Math.abs(q[0] - x) < 52 * S && Math.abs(q[1] - y) < 21 * S)) y += 22 * S; at.push([x, y]); loadTag(g, x, y, b, S); } }
     this.planMarks(v, o);
     if (job.balls) for (const q of job.balls) this.ball(v, q);
     this.fx.draw(g, v, S);
     g.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  scorch(v) { // soot where a charge went off and the piece held
+    const { g } = this, { k, ox, oy } = v;
+    for (const b of this.job.w.bodies) if (b.soot && !b.dead) {
+      g.save(); g.setTransform(b.c, -b.s, b.s, b.c, ox + b.x * k, oy - b.y * k); g.beginPath(); if (b.r) g.arc(0, 0, b.r * k, 0, 7); else g.rect(-b.hw * k, -b.hh * k, 2 * b.hw * k, 2 * b.hh * k); g.clip();
+      for (const q of b.soot) { const x = q.x * k, y = -q.y * k, R = q.r * k, f = g.createRadialGradient(x, y, R * 0.1, x, y, R); f.addColorStop(0, 'rgba(18,12,12,.82)'); f.addColorStop(0.45, 'rgba(24,16,14,.55)'); f.addColorStop(1, 'rgba(30,20,16,0)'); g.fillStyle = f; g.fillRect(x - R, y - R, 2 * R, 2 * R); }
+      g.restore();
+    }
   }
   shadow(v) { // cast on the mat behind and gathered under the pieces: a few thin layers, each a little larger, make a soft edge
     const { g, S } = this, k = v.k, off = Math.min(46 * S, (0.45 + 0.045 * this.job.box.t) * k), pl = plateSize(this.k, S, this.d), oy = v.oy, back = oy - pl.back * v.z, main = [], floor = [];
@@ -113,11 +124,13 @@ export class Scene {
     for (const f of job.w.fields) if (f.until > job.w.time && !f.body.dead) { const b = f.body; spool({ x: b.x + b.c * f.lx - b.s * f.ly, y: b.y + b.s * f.lx + b.c * f.ly, side: f.x > (job.box.l + job.box.r) / 2 ? 1 : -1, pull: job.w.time }); }
     for (const it of plan) { if (it.type === 'cut') cutMark(g, v, it.body, it.x, it.y, S, it === o.selected ? 2 : 1); if (it.type === 'ball') arcGhost(g, v, it, job, S, it === o.selected ? 1 : 0.85); }
     if (o.selected && plan.includes(o.selected) && o.selected.type === 'charge') ring(g, X(o.selected.x), Y(o.selected.y), R, S, 1);
+    const brass = this.look && this.look.brass;
+    if (job.canPlan()) { const one = o.ghost && o.ghost.type === 'charge' ? { ...o.ghost, delay: 0 } : null; if (one || plan.some((q) => q.type === 'charge')) doom(g, v, job.preview(one), S, jointAt); }
     let i = 0; if (plan.length) this.seen = []; const pins = []; for (const it of plan) if (it.type === 'charge') { const n = ++i; this.nums.set(it, n); this.seen.push({ lx: it.lx, ly: it.ly, part: it.part, delay: it.delay, n }); pins.push([it, n]); }
     job.fused.forEach((it, j) => { const n = this.number(it, j); this.nums.set(it, n); pins.push([it, n]); });
-    for (const [it, n] of pins) { if (it === o.selected) continue; pin(g, X(it.x), Y(it.y), n, it.delay, S, 1, false); }
-    for (const [it, n] of pins) if (it === o.selected) pin(g, X(it.x), Y(it.y), n, it.delay, S, 1, true);
-    const h = o.ghost; if (h) { if (h.type === 'charge') { ring(g, X(h.x), Y(h.y), R, S, 0.9); pin(g, X(h.x), Y(h.y), i + 1, 0, S, 0.62, false); } else if (h.type === 'winch') spool(h, 0.62); else if (h.type === 'ball') arcGhost(g, v, h, job, S, 0.7); else if (h.type === 'cut') { const b = o.hover || job.pick(h.x, h.y); if (b) cutMark(g, v, b, h.x, h.y, S, 0.75); } }
+    for (const [it, n] of pins) { if (it === o.selected) continue; pin(g, X(it.x), Y(it.y), n, it.delay, S, 1, false, brass); }
+    for (const [it, n] of pins) if (it === o.selected) pin(g, X(it.x), Y(it.y), n, it.delay, S, 1, true, brass);
+    const h = o.ghost; if (h) { if (h.type === 'charge') { ring(g, X(h.x), Y(h.y), R, S, 0.9); pin(g, X(h.x), Y(h.y), i + 1, 0, S, 0.62, false, brass); } else if (h.type === 'winch') spool(h, 0.62); else if (h.type === 'ball') arcGhost(g, v, h, job, S, 0.7); else if (h.type === 'cut') { const b = o.hover || job.pick(h.x, h.y); if (b) cutMark(g, v, b, h.x, h.y, S, 0.75); } }
   }
   ball(v, q) { const { g, S } = this, k = v.k, X = (x) => v.ox + x * k, Y = (y) => v.oy - y * k, b = q.ball, h = q.hook; g.strokeStyle = '#26262c'; g.lineWidth = 2.4 * S; g.beginPath(); g.moveTo(X(h.x) - 2 * S, -5); g.lineTo(X(h.x) - 2 * S, Y(h.y)); g.moveTo(X(h.x) + 2 * S, -5); g.lineTo(X(h.x) + 2 * S, Y(h.y)); g.stroke(); chain(g, X(h.x), Y(h.y), X(b.x), Y(b.y), k, S); leadBall(g, X(b.x), Y(b.y), b.r * k, this.job.gear.ballMass, Math.atan2(b.x - h.x, h.y - b.y)); craneHook(g, X(h.x), Y(h.y), S); }
 }

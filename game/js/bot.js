@@ -9,9 +9,10 @@ export class Bot {
   decide(game) {
     const next = game.nextSite(), i = next ? next.index : 40;
     // Buy what the next site wants, cheapest first, then whatever is cheap.
-    const want = UPGRADES.filter((u) => game.canBuy(u.id)).sort((a, b) => game.cost(a.id) - game.cost(b.id));
+    const want = UPGRADES.filter((u) => u.group !== 'show' && game.canBuy(u.id)).sort((a, b) => game.cost(a.id) - game.cost(b.id));
     const due = want.find((u) => u.at[game.level(u.id)] <= i) || want.find((u) => game.cost(u.id) < game.money * 0.25);
     if (due) return { type: 'buy', id: due.id };
+    const show = UPGRADES.find((u) => u.group === 'show' && game.canBuy(u.id) && game.cost(u.id) < game.money * 0.6); if (show) return { type: 'buy', id: show.id }; // a treat
     if (!next) return null;
     // Without the tools a plan was proven with, earn some money on an odd job first.
     const ready = UPGRADES.every((u) => game.level(u.id) >= u.at.filter((a) => a <= i).length || !['charges', 'power', 'fuse', 'saw', 'winch', 'ball'].includes(u.id));

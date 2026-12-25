@@ -6,7 +6,7 @@ const steps = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) *
 export default [
   {
     // The rooms stand on thin posts over the carports. The sign beside them is heavy and tall enough to lie down on them.
-    id: 'motel', name: 'Roadside Motel', client: 'Dale, night manager', note: 'Nine rooms, all vacant. The sign has been the best thing here for years. Let it make an entrance.',
+    id: 'motel', name: 'Roadside Motel', client: 'Dale, night manager', note: 'Seven rooms, all vacant. The sign has been the best thing here for years. Let it make an entrance.',
     par: 2, line: 4.2, safe: 2.2, things: [['flamingo', -16.6], ['taxi', 21]],
     build(k) {
       const xs = steps(-11, 9.3, 7);

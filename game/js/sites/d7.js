@@ -27,7 +27,7 @@ export default [
   },
   {
     // Three thin stacks standing shoulder to shoulder, not one nail between them. Tip the first one and count to three.
-    id: 'flats', name: 'Larkspur House', client: 'The housing office', note: 'Three staircases, three builders, and they never spoke. The blocks only look like one building. Mind the pigeon on 6.',
+    id: 'flats', name: 'Larkspur House', client: 'The housing office', note: 'Three staircases, three builders, and they never spoke. The blocks only look like one building. Mind the washing.',
     par: 3, safe: 2.6, things: [['bus', 17], ['planter', 22.5]],
     build(k) {
       for (let q = -1; q <= 1; q++) {

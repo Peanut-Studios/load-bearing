@@ -18,7 +18,7 @@ export default [
     },
   },
   { // Hinged legs, a little off plumb: only the two raking braces keep them up.
-    id: 'billboard', name: 'Billboard', client: 'Bright & Early Advertising', note: 'It has said COMING SOON for eleven years.',
+    id: 'billboard', name: 'Billboard', client: 'Bright & Early Advertising', note: 'A flight, some soap and a pie. In eleven years nobody has called, not even about the pie.',
     par: 3, line: 2.6, safe: 3, things: [['birdbath', 9.2]],
     build(k) {
       k.slab(-5, 5, 3.2, 0.34, 'balsa', [0], { skin: 'planks', hard: 3 });
@@ -50,7 +50,7 @@ export default [
     },
   },
   { // A heavy tank on four braced legs. Break both stages of one side and it walks off that way.
-    id: 'water-tower', name: 'Water Tower', client: 'Thistledown Water Board', note: 'It is full. We did ask someone to empty it. It is still full.',
+    id: 'water-tower', name: 'Water Tower', client: 'Thistledown Water Board', note: 'It is empty. We checked twice, because last time we only checked once.',
     par: 2, safe: 3, things: [['van', -8.4]],
     build(k) {
       const X = [-2.4, -0.8, 0.8, 2.4];

@@ -1,7 +1,8 @@
 // What the demolition firm adds to the model: the red pencil line, pins, saw cuts, the winch, the wrecking ball.
 import { cv, rng, clamp } from './scene_tex.js';
-import { thread } from './scene_model.js';
+import { thread, pushBox } from './scene_model.js';
 import { FONT, TEXT, grad } from './scene_skins.js';
+import { weight, isPull, force } from './format.js';
 
 const TAU = Math.PI * 2;
 // The pencil line with its paper flag, as one picture. room: world x where the picture may start and end; occ: what stands
@@ -18,17 +19,17 @@ export function lineStrip(job, k, S, occ, room) {
 }
 
 const pins = new Map();
-function pinArt(n, delay, S) { // the needle's point is at (PX, PY) in the picture
-  const key = `${n}|${delay}|${S.toFixed(3)}`; let a = pins.get(key); if (a) return a;
+function pinArt(n, delay, S, brass) { // the needle's point is at (PX, PY) in the picture
+  const key = `${n}|${delay}|${S.toFixed(3)}|${brass ? 1 : 0}`; let a = pins.get(key); if (a) return a;
   const label = delay > 0 ? `${+delay.toFixed(2)}s` : '', c = cv(84 * S, 52 * S), g = c.getContext('2d'); g.scale(S, S); g.translate(8, 44);
   const w = label ? 46 : 20; g.fillStyle = 'rgba(20,10,10,.30)'; g.beginPath(); g.moveTo(9, -19); g.lineTo(11 + w, -16); g.lineTo(11 + w, 0); g.lineTo(9, -2); g.fill(); g.strokeStyle = 'rgba(20,10,10,.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(1, 1); g.lineTo(13, -18); g.stroke();
   g.strokeStyle = '#4a4f58'; g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, 0); g.lineTo(9, -25); g.stroke(); g.strokeStyle = '#f4f7fa'; g.lineWidth = 1; g.beginPath(); g.moveTo(-0.3, -1); g.lineTo(8.4, -25); g.stroke();
   g.save(); g.translate(6.5, -21); g.rotate(0.04); g.fillStyle = grad(g, 0, 0, w, 8, '#fffdf6', '#f1ead8'); g.beginPath(); g.moveTo(0, 0); g.lineTo(w, 0); if (!label) g.lineTo(w - 4, 8); g.lineTo(w, 16); g.lineTo(-5, 16); g.closePath(); g.fill(); g.strokeStyle = 'rgba(60,36,30,.7)'; g.lineWidth = 1; g.stroke(); g.fillStyle = '#2a2228'; g.font = `13px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(String(n), n > 9 ? 0 : 3.5, 8.6); if (label) { g.fillStyle = '#d2281b'; g.font = `700 12px ${TEXT}`; g.fillText(label, 17, 8.8); } g.restore();
-  const hx = 9.6, hy = -28; g.fillStyle = 'rgba(40,0,0,.35)'; g.beginPath(); g.arc(hx + 1.2, hy + 1.8, 8, 0, TAU); g.fill(); const q = g.createRadialGradient(hx - 3, hy - 3.4, 0.5, hx, hy, 8.6); q.addColorStop(0, '#ffb9a4'); q.addColorStop(0.25, '#f5482f'); q.addColorStop(0.75, '#cf1f12'); q.addColorStop(1, '#7d0b06'); g.fillStyle = q; g.beginPath(); g.arc(hx, hy, 7.8, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.ellipse(hx - 2.8, hy - 3.2, 2.2, 1.4, -0.7, 0, TAU); g.fill();
+  const hx = 9.6, hy = -28; g.fillStyle = 'rgba(40,0,0,.35)'; g.beginPath(); g.arc(hx + 1.2, hy + 1.8, 8, 0, TAU); g.fill(); const q = g.createRadialGradient(hx - 3, hy - 3.4, 0.5, hx, hy, 8.6); (brass ? ['#fff6c8', '#f2c24a', '#c08a1c', '#6b4508'] : ['#ffb9a4', '#f5482f', '#cf1f12', '#7d0b06']).forEach((c, i) => q.addColorStop([0, 0.25, 0.75, 1][i], c)); g.fillStyle = q; g.beginPath(); g.arc(hx, hy, 7.8, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.ellipse(hx - 2.8, hy - 3.2, 2.2, 1.4, -0.7, 0, TAU); g.fill();
   a = { c, x: 8 * S, y: 44 * S }; if (pins.size > 200) pins.clear(); pins.set(key, a); return a;
 }
-export function pin(g, x, y, n, delay, S, a, on) {
-  const p = pinArt(n, delay || 0, S); g.globalAlpha = a; if (on) { g.strokeStyle = '#fff36b'; g.lineWidth = 3 * S; g.beginPath(); g.arc(x + 9.6 * S, y - 28 * S, 11 * S, 0, TAU); g.stroke(); }
+export function pin(g, x, y, n, delay, S, a, on, brass) {
+  const p = pinArt(n, delay || 0, S, brass); g.globalAlpha = a; if (on) { g.strokeStyle = '#fff36b'; g.lineWidth = 3 * S; g.beginPath(); g.arc(x + 9.6 * S, y - 28 * S, 11 * S, 0, TAU); g.stroke(); }
   g.drawImage(p.c, Math.round(x - p.x), Math.round(y - p.y)); g.globalAlpha = 1;
 }
 export function ring(g, x, y, R, S, a) { g.globalAlpha = a; g.fillStyle = 'rgba(255,70,40,.10)'; g.beginPath(); g.arc(x, y, R, 0, TAU); g.fill(); g.setLineDash([7 * S, 5 * S]); g.strokeStyle = 'rgba(40,0,0,.35)'; g.lineWidth = 3 * S; g.stroke(); g.strokeStyle = '#fff4e4'; g.lineWidth = 1.6 * S; g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
@@ -53,10 +54,36 @@ export function leadBall(g, x, y, R, mass = 14, lean = 0, a = 1) {
   let q = g.createRadialGradient(-R * 0.35, -R * 0.42, R * 0.1, 0, 0, R * 1.04); q.addColorStop(0, 'rgba(255,255,255,.50)'); q.addColorStop(0.25, 'rgba(255,255,255,.10)'); q.addColorStop(0.62, 'rgba(0,0,0,.18)'); q.addColorStop(1, 'rgba(0,0,0,.78)'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.ellipse(-R * 0.42, -R * 0.5, R * 0.17, R * 0.09, -0.7, 0, TAU); g.fill(); g.strokeStyle = 'rgba(160,255,205,.35)'; g.lineWidth = Math.max(1, R * 0.05); g.beginPath(); g.arc(0, 0, R * 0.93, 0.4, 1.7); g.stroke(); void q; g.restore();
 }
 export function craneHook(g, x, y, S) { g.save(); g.translate(x, y); g.scale(S, S); g.fillStyle = 'rgba(0,30,20,.3)'; g.beginPath(); g.roundRect(-8, -24, 22, 26, 4); g.fill(); g.fillStyle = grad(g, -10, 0, 10, 0, '#ffe06a', '#f0bd26', '#a97a08'); g.beginPath(); g.roundRect(-11, -28, 22, 26, 4); g.fill(); g.strokeStyle = 'rgba(60,40,0,.7)'; g.lineWidth = 1; g.stroke(); g.fillStyle = '#26262c'; g.beginPath(); g.arc(0, -16, 6, 0, TAU); g.fill(); g.fillStyle = '#aab0ba'; g.beginPath(); g.arc(0, -16, 3.2, 0, TAU); g.fill(); g.strokeStyle = '#26262c'; g.lineWidth = 5; g.beginPath(); g.arc(0, 6, 7, -1.7, 2.7); g.stroke(); g.strokeStyle = '#99a0ab'; g.lineWidth = 2.4; g.stroke(); g.restore(); }
-export function arcGhost(g, v, it, job, S, a) { // where the ball starts, how it swings, what it meets
+// where the ball starts, how it swings, and what it really meets first (Job.aim)
+export function arcGhost(g, v, it, job, S, a) {
+  const met = job.aim(it), X = met ? v.ox + met.x * v.k : 0, Y = met ? v.oy - met.y * v.k : 0;
   const s = it.side || 1, m = job.gear.ballMass, r = (0.5 + 0.02 * m) * v.k, R = Math.max(7, job.box.t * 0.7) * v.k, x = v.ox + it.x * v.k, y = v.oy - it.y * v.k, bx = x - s * R * 0.94, by = y - R + R * 0.34; g.globalAlpha = a; const a0 = Math.atan2(R * 0.34, -s * 0.94 * R), a1 = Math.PI / 2; g.lineCap = 'round';
   for (const [w, c] of [[4, 'rgba(20,10,20,.4)'], [2, '#ffffff']]) { g.setLineDash([2 * S, 8 * S]); g.strokeStyle = c; g.lineWidth = w * S; g.beginPath(); g.arc(x, y - R, R, a0, a1, s > 0); g.stroke(); } g.setLineDash([]);
   g.globalAlpha = a * 0.5; g.strokeStyle = '#26262c'; g.lineWidth = 2 * S; g.beginPath(); g.moveTo(x, -4); g.lineTo(x, y - R); g.stroke(); chain(g, x, y - R, bx, by, v.k, S); g.globalAlpha = a; leadBall(g, bx, by, r, m, 0, 1); craneHook(g, x, y - R, S);
-  g.strokeStyle = 'rgba(40,0,0,.5)'; g.lineWidth = 4 * S; const c = () => { g.beginPath(); g.arc(x, y, 9 * S, 0, TAU); g.moveTo(x - 14 * S, y); g.lineTo(x - 5 * S, y); g.moveTo(x + 5 * S, y); g.lineTo(x + 14 * S, y); g.moveTo(x, y - 14 * S); g.lineTo(x, y - 5 * S); g.moveTo(x, y + 5 * S); g.lineTo(x, y + 14 * S); g.stroke(); }; c(); g.strokeStyle = '#ffe14a'; g.lineWidth = 2 * S; c(); g.globalAlpha = 1;
+  if (met) { // the piece it hits, and the ball where it hits it
+    const col = met.thing ? '#ff5a48' : met.breaks ? '#ffe14a' : '#ffffff', q = [], b = met.body; g.lineJoin = 'round'; g.beginPath(); if (b.r) g.arc(v.ox + b.x * v.k, v.oy - b.y * v.k, b.r * v.k + 2 * S, 0, TAU); else { pushBox(q, b, v.ox, v.oy, v.k, 2 * S); g.moveTo(q[0], q[1]); g.lineTo(q[2], q[3]); g.lineTo(q[4], q[5]); g.lineTo(q[6], q[7]); g.closePath(); }
+    g.strokeStyle = 'rgba(20,10,30,.55)'; g.lineWidth = 6 * S; g.stroke(); g.strokeStyle = col; g.lineWidth = 3 * S; g.stroke();
+    const c = () => { g.beginPath(); g.arc(X, Y, r, 0, TAU); g.moveTo(X - 6 * S, Y); g.lineTo(X + 6 * S, Y); g.moveTo(X, Y - 6 * S); g.lineTo(X, Y + 6 * S); g.stroke(); }; g.strokeStyle = 'rgba(40,0,0,.5)'; g.lineWidth = 4 * S; c(); g.strokeStyle = col; g.lineWidth = 2 * S; c();
+  }
+  g.globalAlpha = 1;
 }
-export function loadTag(g, x, y, load, S) { const t = `${Math.max(1, Math.round(load / 14))} t`; g.font = `700 ${12 * S}px ${TEXT}`; g.textAlign = 'left'; g.textBaseline = 'middle'; const w = g.measureText(t).width + 24 * S, h = 18 * S; g.fillStyle = 'rgba(20,10,20,.35)'; g.fillRect(x - w / 2 + 2 * S, y - h / 2 + 3 * S, w, h); g.fillStyle = '#fffdf6'; g.fillRect(x - w / 2, y - h / 2, w, h); g.strokeStyle = 'rgba(60,30,30,.6)'; g.lineWidth = S; g.strokeRect(x - w / 2, y - h / 2, w, h); g.fillStyle = '#d2281b'; const a = x - w / 2 + 9 * S; g.beginPath(); g.moveTo(a - 2 * S, y - 5 * S); g.lineTo(a + 2 * S, y - 5 * S); g.lineTo(a + 2 * S, y); g.lineTo(a + 5 * S, y); g.lineTo(a, y + 6 * S); g.lineTo(a - 5 * S, y); g.lineTo(a - 2 * S, y); g.fill(); g.fillStyle = '#2a2228'; g.fillText(t, x - w / 2 + 18 * S, y + S * 0.5); }
+export function loadTag(g, x, y, b, S) { // the same weight as in the tooltip. Down: it carries. Two ways: it is pulled.
+  const t = weight(force(b)), tie = isPull(b); g.font = `700 ${12 * S}px ${TEXT}`; g.textAlign = 'left'; g.textBaseline = 'middle'; const w = g.measureText(t).width + 24 * S, h = 18 * S;
+  g.fillStyle = 'rgba(20,10,20,.35)'; g.fillRect(x - w / 2 + 2 * S, y - h / 2 + 3 * S, w, h); g.fillStyle = '#fffdf6'; g.fillRect(x - w / 2, y - h / 2, w, h); g.strokeStyle = 'rgba(60,30,30,.6)'; g.lineWidth = S; g.strokeRect(x - w / 2, y - h / 2, w, h);
+  const a = x - w / 2 + 9 * S, head = (q) => { g.moveTo(a - 5 * S, y + q); g.lineTo(a, y + q * 6); g.lineTo(a + 5 * S, y + q); }; g.fillStyle = tie ? '#7a2fb8' : '#d2281b'; g.beginPath(); if (tie) { head(1.2 * S); head(-1.2 * S); } else { head(S); g.rect(a - 2 * S, y - 6 * S, 4 * S, 8 * S); } g.fill();
+  g.fillStyle = '#2a2228'; g.fillText(t, x - w / 2 + 18 * S, y + S * 0.5);
+}
+// What goes the moment the charges go off: hatched pieces are wrecked, red stars are joints that break, a yellow crack
+// is a joint that is only weakened.
+export function doom(g, v, { kill, snap, crack }, S, at) {
+  const { k, ox, oy } = v; g.save(); g.lineJoin = 'round';
+  for (const b of kill) {
+    if (b.kind === 'wall' || b.kind === 'scrap') continue; const p = []; g.save(); g.beginPath();
+    if (b.r) g.arc(ox + b.x * k, oy - b.y * k, b.r * k, 0, TAU); else { pushBox(p, b, ox, oy, k); g.moveTo(p[0], p[1]); g.lineTo(p[2], p[3]); g.lineTo(p[4], p[5]); g.lineTo(p[6], p[7]); g.closePath(); }
+    g.strokeStyle = 'rgba(255,244,228,.9)'; g.lineWidth = 4.4 * S; g.stroke(); g.strokeStyle = '#d2281b'; g.lineWidth = 2.2 * S; g.stroke(); g.clip(); g.fillStyle = 'rgba(226,61,46,.22)'; g.fill();
+    const e = Math.abs(b.c) * b.hw + Math.abs(b.s) * b.hh, h = Math.abs(b.s) * b.hw + Math.abs(b.c) * b.hh, x0 = ox + (b.x - e) * k, y0 = oy - (b.y + h) * k, W = 2 * e * k, H = 2 * h * k, d = 9 * S; g.beginPath(); for (let q = -H; q < W; q += d) { g.moveTo(x0 + q, y0 + H); g.lineTo(x0 + q + H, y0); } g.strokeStyle = 'rgba(210,40,27,.75)'; g.lineWidth = 2 * S; g.stroke(); g.restore();
+  }
+  for (const j of crack) { const q = at(j), x = ox + q.x * k, y = oy - q.y * k, z = () => { g.beginPath(); g.moveTo(x - 7 * S, y - 4 * S); g.lineTo(x - 2 * S, y + 2 * S); g.lineTo(x + 1.5 * S, y - 3 * S); g.lineTo(x + 7 * S, y + 4 * S); g.stroke(); }; g.strokeStyle = 'rgba(30,14,10,.85)'; g.lineWidth = 5.4 * S; z(); g.strokeStyle = '#ffd84a'; g.lineWidth = 2.6 * S; z(); }
+  for (const j of snap) { const q = at(j), x = ox + q.x * k, y = oy - q.y * k; g.beginPath(); for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU + 0.2, l = (i % 2 ? 4.6 : 9.4) * S; g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); } g.closePath(); g.strokeStyle = '#fff8e8'; g.lineWidth = 3.4 * S; g.stroke(); g.fillStyle = '#d2281b'; g.fill(); }
+  g.restore();
+}

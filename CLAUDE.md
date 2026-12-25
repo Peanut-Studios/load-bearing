@@ -27,6 +27,7 @@ This repo is one small game made from the studio web template (`MiBingy/web-game
 - Interface: white paper cards, Saira Stencil One for headings and numbers, Saira Semi Condensed for text, yellow for money, red for the plunger. Panels must not cover the building.
 - itch.io's own buttons cover the top right corner of the embed and its fullscreen icon the bottom right 45 px: nothing to click there.
 - All sound is synthesized (`audio*.js`), at the moment of the action.
+- After a change that shows: `node tools/store_shots.mjs` retakes `itch/screenshots/`. They do not upload by themselves: replace them on the live page from the studio PC.
 - Colors: the `:root` variables in `style.css`, materials in `materials.js` and `scene_skins*.js`.
 - Every asset not made in this repo gets a line in `CREDITS.md` with its source and license. No asset without a known license.
 
