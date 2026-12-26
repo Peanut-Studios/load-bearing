@@ -30,6 +30,7 @@ const levelGear = (l) => gearAt(l * 5 + 2);
 const fit = (l, mat, t, share, o) => ({ hard: levelGear(l).power * share * 0.4 / (MATERIALS[mat].blast * t), ...o });
 const row = (n, w) => Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * w);
 const pickOf = (r, list) => list[Math.min(list.length - 1, Math.floor(r(0, list.length)))];
+const SIGNS = ['TAX', 'TEETH', 'ANNEX', 'COPIES', 'INSURED', 'FORMS', 'ADVICE', 'OFFICE']; // the sign fits the client in WORDS
 const COLORS = ['red', 'blue', 'yellow', 'green'];
 
 const KINDS = {
@@ -123,7 +124,7 @@ const KINDS = {
     return { w: bays * W / 2 + 0.8, build(k) {
       const y = frame(k, xs, 0, n, 2.3, { t, mat, s: 0.45, smat: 'board', over: 0.3, cuts: bays > 2 ? [0] : [], wall: (i, j) => (i === 0 ? (j ? 'shopfront' : 'door') : (i + j) % 2 ? 'windows:2x1' : null), post: (i) => fit(l, mat, t, i ? 1.1 : 0.8), slab: () => fit(l, 'board', 0.45, 1.2) });
       grip(G, k.pieces.filter((b) => b.kind !== 'wall'));
-      const x = pickOf(r, xs.slice(0, -1)); k.block(x, x + 2, y, y + 1, 'card', { skin: 'sign:' + pickOf(r, ['TAX', 'LAW', 'GYM', 'TEETH', 'LOANS']) });
+      const x = pickOf(r, xs.slice(0, -1)); pickOf(r, SIGNS); k.block(x, x + 2, y, y + 1, 'card', { skin: 'sign:' + SIGNS[l] }); // (the draw keeps the old buildings as they were)
     } };
   },
 };
@@ -154,9 +155,9 @@ export const WORDS = {
     ["The Mayor's Garage", "Nobody you know", "You were never here. Neither was the third car."],
   ],
   huts: [
-    ["Three Beach Huts", "The Pratt sisters", "One each. We are no longer speaking, so take all three."],
+    ["Three Beach Huts", "The Pratt sisters", "One each. We all wanted the blue one, so take all three."],
     ["Bathing Huts", "Lifeguard Tim", "They are full of sand. Everything is full of sand."],
-    ["Fishing Huts", "Old Marlow", "Never caught a thing from the middle one."],
+    ["Fishing Huts", "Old Marlow", "Never caught a thing. The green one came closest."],
     ["Changing Cabins", "Pool attendant", "The doors stopped closing in July. July was busy."],
     ["Holiday Cabins", "Happy Days Ltd.", "Two stars. One was for the view, and the view has moved."],
     ["Ski Huts", "The ski school", "No snow for five winters. We teach pottery now."],
@@ -176,7 +177,7 @@ export const WORDS = {
   house: [
     ["Half a House", "The other half", "We split up before the roof went on."],
     ["Weekend Project", "Gary", "I watched four videos. There were five videos."],
-    ["Plot 7", "The builder", "The money ran out about two metres up."],
+    ["Plot 7", "The builder", "The money ran out halfway across the top floor."],
     ["Show Home", "Sunny Homes", "It showed people exactly the wrong things."],
     ["The Extension", "Mr. and Mrs. Boon", "The extension got an extension. The house left."],
     ["Dream House", "A dreamer", "I woke up."],
@@ -189,7 +190,7 @@ export const WORDS = {
     ["Lost Cargo", "Harbour master", "Nobody has claimed them, and one of them hums."],
     ["Container Cafe", "Two brothers", "Flat white, flat roof, flat sales. Now flat cafe."],
     ["Student Housing", "The university", "It was temporary in 1998."],
-    ["Dockside Stack", "Port authority", "Please do not open the green one. Dropping it is fine."],
+    ["Dockside Stack", "Port authority", "Please do not open the red one. Dropping it is fine."],
     ["The Box Hotel", "A start-up", "We disrupted sleeping. Mostly for the guests."],
     ["High Stack", "A crane driver", "I bet I could stack one more. I won, technically."],
   ],
@@ -204,7 +205,7 @@ export const WORDS = {
     ["Skyway", "The airport", "It leads to Gate 40. There are 39 gates."],
   ],
   barn: [
-    ["Small Barn", "Farmer Pike", "The hay is out. The cow is out. I think the owl is out."],
+    ["Small Barn", "Farmer Pike", "The cow is out. The owl is out. The hay said it would rather stay."],
     ["Goat Shed", "Farmer Pike's sister", "The goats have eaten most of the posts for you."],
     ["Barn and Silo", "Farmer Pike again", "The barn leans on the silo. Or the silo on the barn."],
     ["Dance Barn", "The square dance club", "The floor could not take one more polka."],
@@ -228,12 +229,12 @@ export const WORDS = {
 // The odd jobs, eight a level, each proven solvable (tests/odd_solutions.json). Written by tools/odd_table.mjs.
 export const ODD = [
   { kind: 'garage', seed: 2, level: 0, par: 2, name: "Dad's Garage", client: "Mum", note: "Eleven bicycles, no car. He is at the shops until four." },
-  { kind: 'huts', seed: 1, level: 0, par: 2, name: "Three Beach Huts", client: "The Pratt sisters", note: "One each. We are no longer speaking, so take all three." },
+  { kind: 'huts', seed: 1, level: 0, par: 2, name: "Three Beach Huts", client: "The Pratt sisters", note: "One each. We all wanted the blue one, so take all three." },
   { kind: 'scaffold', seed: 2, level: 0, par: 1, name: "Forgotten Scaffold", client: "A neighbour", note: "The house was finished in spring. Nobody came back for this." },
   { kind: 'house', seed: 2, level: 0, par: 1, name: "Half a House", client: "The other half", note: "We split up before the roof went on." },
   { kind: 'containers', seed: 9, level: 0, par: 3, name: "Two Boxes on Stilts", client: "A site manager", note: "The office is upstairs. The stairs were in the other box." },
   { kind: 'footbridge', seed: 2, level: 0, par: 1, name: "Duck Pond Bridge", client: "The park keeper", note: "They drained the pond. The ducks still use the bridge." },
-  { kind: 'barn', seed: 1, level: 0, par: 2, name: "Small Barn", client: "Farmer Pike", note: "The hay is out. The cow is out. I think the owl is out." },
+  { kind: 'barn', seed: 1, level: 0, par: 2, name: "Small Barn", client: "Farmer Pike", note: "The cow is out. The owl is out. The hay said it would rather stay." },
   { kind: 'office', seed: 1, level: 0, par: 1, name: "Corner Office", client: "An accountant", note: "It is all deductible. I checked twice." },
   { kind: 'garage', seed: 102, level: 1, par: 1, name: "Lock-up 14", client: "The landlord", note: "The tenant left in a hurry. He also left the smell." },
   { kind: 'huts', seed: 101, level: 1, par: 2, name: "Bathing Huts", client: "Lifeguard Tim", note: "They are full of sand. Everything is full of sand." },
@@ -244,9 +245,9 @@ export const ODD = [
   { kind: 'barn', seed: 101, level: 1, par: 2, name: "Goat Shed", client: "Farmer Pike's sister", note: "The goats have eaten most of the posts for you." },
   { kind: 'office', seed: 101, level: 1, par: 2, name: "Second Opinion", client: "Two dentists", note: "He says it should come out. I agree." },
   { kind: 'garage', seed: 201, level: 2, par: 1, name: "Bus Depot Shed", client: "Depot manager", note: "It holds two buses. We have four. You see the problem." },
-  { kind: 'huts', seed: 201, level: 2, par: 3, name: "Fishing Huts", client: "Old Marlow", note: "Never caught a thing from the middle one." },
+  { kind: 'huts', seed: 201, level: 2, par: 3, name: "Fishing Huts", client: "Old Marlow", note: "Never caught a thing. The green one came closest." },
   { kind: 'scaffold', seed: 201, level: 2, par: 1, name: "Camera Tower", client: "The film crew", note: "The film was cut. Now cut the tower." },
-  { kind: 'house', seed: 201, level: 2, par: 1, name: "Plot 7", client: "The builder", note: "The money ran out about two metres up." },
+  { kind: 'house', seed: 201, level: 2, par: 1, name: "Plot 7", client: "The builder", note: "The money ran out halfway across the top floor." },
   { kind: 'containers', seed: 201, level: 2, par: 1, name: "Lost Cargo", client: "Harbour master", note: "Nobody has claimed them, and one of them hums." },
   { kind: 'footbridge', seed: 201, level: 2, par: 4, name: "Lovers' Bridge", client: "The locksmith", note: "Nine hundred padlocks. It weighs more than it carries." },
   { kind: 'barn', seed: 209, level: 2, par: 2, name: "Barn and Silo", client: "Farmer Pike again", note: "The barn leans on the silo. Or the silo on the barn." },
@@ -271,7 +272,7 @@ export const ODD = [
   { kind: 'huts', seed: 503, level: 5, par: 4, name: "Ski Huts", client: "The ski school", note: "No snow for five winters. We teach pottery now." },
   { kind: 'scaffold', seed: 501, level: 5, par: 2, name: "Concert Tower", client: "A sound engineer", note: "The band asked for louder, and higher. Then they broke up." },
   { kind: 'house', seed: 509, level: 5, par: 3, name: "Dream House", client: "A dreamer", note: "I woke up." },
-  { kind: 'containers', seed: 501, level: 5, par: 3, name: "Dockside Stack", client: "Port authority", note: "Please do not open the green one. Dropping it is fine." },
+  { kind: 'containers', seed: 501, level: 5, par: 3, name: "Dockside Stack", client: "Port authority", note: "Please do not open the red one. Dropping it is fine." },
   { kind: 'footbridge', seed: 501, level: 5, par: 3, name: "Campus Bridge", client: "The dean", note: "It joined two departments that had been happier apart." },
   { kind: 'barn', seed: 508, level: 5, par: 4, name: "Cider Barn", client: "Apple Annie", note: "Do it quickly, please. The fumes have a kick." },
   { kind: 'office', seed: 502, level: 5, par: 3, name: "Ministry of Forms", client: "Form 27b", note: "Please demolish in triplicate." },

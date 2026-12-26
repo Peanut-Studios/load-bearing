@@ -54,7 +54,9 @@ export class Body {
     this.gen = o.gen || 0;              // how many times it was split
     this.dead = false;
     this.joints = [];
-    this.load = 0;                      // compression carried, for the load view
+    this.load = 0;                      // weight carried, for the load view (nothing in the rules reads it)
+    this.pull = 0;                      // the same for pieces that are pulled: ties, hold-downs
+    this.soot = null;                   // where charges went off without wrecking it, for the picture
     this.use = 0;                       // worst joint use, 0 to 1 and more
     this.hit = 0;                       // biggest contact impulse this frame
     this.x0 = o.x0 ?? o.x; this.y0 = o.y0 ?? o.y;
@@ -255,7 +257,7 @@ export class World {
   stress() {
     const k = 1 / DT; // summed impulses over the frame -> mean force
     this.strained = false;
-    for (const b of this.bodies) { b.load = 0; b.use = 0; }
+    for (const b of this.bodies) { b.load = 0; b.pull = 0; b.use = 0; }
     for (const j of this.joints) {
       if (j.dead) continue;
       const a = j.a, b = j.b;
@@ -268,7 +270,11 @@ export class World {
       j.use = j.use * 0.7 + use * 0.3; // a jolt that lasts one frame is not a load
       if (use > a.use) a.use = use;
       if (use > b.use) b.use = use;
-      if (N > 0) { if (N > a.load) a.load = N; if (N > b.load) b.load = N; }
+      const down = N > V ? N : V; // a beam glued by its end hands its weight on sideways
+      if (down > a.load) a.load = down;
+      if (down > b.load) b.load = down;
+      if (-N > a.pull) a.pull = -N;
+      if (-N > b.pull) b.pull = -N;
       if (!this.breakable) continue;
       if (j.use > 1) {
         this.strained = true;
@@ -282,6 +288,14 @@ export class World {
           this.snap(j);
         }
       } else if (j.dmg > 0) j.dmg = Math.max(0, j.dmg - 0.01);
+    }
+    for (const c of this.list) { // what only lies on something weighs on it too, also when it is frozen
+      const a = c.a, b = c.b, up = Math.abs(c.ny);
+      let f = 0;
+      for (let i = 0; i < c.n; i++) f += c.p[i].ni * INV_H;
+      if (a.frozen || b.frozen) f = Math.max(f, (a.frozen ? a : b).m * GRAVITY * up);
+      if (f > a.load) a.load = f;
+      if (f > b.load) b.load = f;
     }
   }
   snap(j, quiet) {
@@ -425,21 +439,41 @@ export class World {
 
   wakeNear(b, x, y, r) { const dx = b.x - x, dy = b.y - y; if (b.frozen && dx * dx + dy * dy < (r + 2) * (r + 2)) this.wake(b); }
 
-  // A charge: wrecks what it can, cracks joints and pushes everything near it.
+  // What charges that go off together would do to things as they stand now, without doing it: the pieces they wreck
+  // and the joints they break or crack. Pieces take each charge by itself, but the damage in a joint adds up. Same sums
+  // as blast(). A cracked joint may still give a moment later, from the shove.
+  effect(charges, radius, power) {
+    const kill = new Set(), dmg = new Map(), snap = new Set();
+    for (const { x, y } of charges) {
+      for (const b of this.bodies) {
+        if (b === this.ground || b.hook || b.dead || kill.has(b) || b.kind === 'ball') continue;
+        const q = 1 - reachTo(b, x, y) / radius;
+        if (q >= 0 && power * q * q >= need(b)) kill.add(b);
+      }
+      for (const j of this.joints) {
+        if (j.dead || snap.has(j) || kill.has(j.a) || kill.has(j.b)) continue;
+        const q = 1 - jointTo(j, x, y) / radius;
+        if (q < 0) continue;
+        const d = (dmg.get(j) ?? j.dmg) + power * q * q / need(j.b.im ? j.b : j.a) * 0.7;
+        dmg.set(j, d); if (d >= 1) snap.add(j);
+      }
+    }
+    for (const j of snap) if (kill.has(j.a) || kill.has(j.b)) snap.delete(j);
+    const crack = new Set(); for (const [j, d] of dmg) if (d >= 0.35 && !snap.has(j) && !kill.has(j.a) && !kill.has(j.b)) crack.add(j);
+    return { kill, snap, crack };
+  }
+  // A charge: wrecks what it can, cracks joints and pushes everything near it. Returns how many pieces and joints went.
   blast(x, y, radius, power) {
     this.emit('blast', { x, y, radius, power });
+    let killed = 0, snapped = 0;
     for (const b of this.bodies) {
       if (b === this.ground || b.hook || b.dead) continue;
       this.wakeNear(b, x, y, radius);
-      // nearest point of the piece
-      const rx = x - b.x, ry = y - b.y;
-      let lx = b.c * rx + b.s * ry, ly = -b.s * rx + b.c * ry;
-      lx = lx < -b.hw ? -b.hw : lx > b.hw ? b.hw : lx; ly = ly < -b.hh ? -b.hh : ly > b.hh ? b.hh : ly;
-      const px = b.x + b.c * lx - b.s * ly, py = b.y + b.s * lx + b.c * ly;
-      const d = Math.sqrt((px - x) * (px - x) + (py - y) * (py - y));
+      const d = reachTo(b, x, y), px = NEAR.x, py = NEAR.y;
       if (d > radius) continue;
       const q = 1 - d / radius, dmg = power * q * q;
-      if (b.kind !== 'ball' && dmg >= need(b)) { this.kill(b, 'blast'); continue; }
+      if (b.kind !== 'ball' && dmg >= need(b)) { this.kill(b, 'blast'); killed++; continue; }
+      if (q > 0.5 && b.im && b.kind !== 'ball') (b.soot || (b.soot = [])).push({ x: b.c * (px - b.x) + b.s * (py - b.y), y: -b.s * (px - b.x) + b.c * (py - b.y), r: radius * 0.5 * q });
       b.crack = Math.min(1, b.crack + 0.4 * dmg / need(b));
       let ux = b.x - x, uy = b.y - y; const n = Math.sqrt(ux * ux + uy * uy) || 1; ux /= n; uy /= n;
       const J = Math.min(power * q * 1.2, b.m * 6) * (b.joints.length ? 0.25 : 1);
@@ -448,22 +482,39 @@ export class World {
     }
     for (const j of this.joints) {
       if (j.dead || j.a.dead || j.b.dead) continue;
-      const a = j.a, jx = a.x + a.c * j.lax - a.s * j.lay, jy = a.y + a.s * j.lax + a.c * j.lay;
-      let d = Math.sqrt((jx - x) * (jx - x) + (jy - y) * (jy - y));
-      if (j.cable) { const b = j.b, kx = b.x + b.c * j.lbx - b.s * j.lby, ky = b.y + b.s * j.lbx + b.c * j.lby; d = Math.min(d, Math.sqrt((kx - x) * (kx - x) + (ky - y) * (ky - y))); }
+      const d = jointTo(j, x, y);
       if (d > radius) continue;
-      const q = 1 - d / radius, m = j.b.im ? j.b : a;
+      const q = 1 - d / radius, m = j.b.im ? j.b : j.a;
       j.dmg += power * q * q / need(m) * 0.7;
-      if (j.dmg >= 1) this.snap(j);
+      if (j.dmg >= 1) { this.snap(j); snapped++; }
     }
     this.reap();
     this.quiet = 0;
+    return { killed, snapped };
   }
 }
 
 // Panels hang behind the frame: they never prop it up. They land on the ground, on loose panels and on the neighbours.
 const panelHits = (a, b) => a.kind === 'ball' || b.kind === 'ball' || a.group !== b.group || (a.kind === b.kind && !a.joints.length && !b.joints.length);
 const pairKey = (a, b) => (a.root < b.root ? a.root * 65536 + b.root : b.root * 65536 + a.root);
+
+// How far a point is from a piece (0 inside it). NEAR is the nearest point of the piece.
+const NEAR = { x: 0, y: 0 };
+function reachTo(b, x, y) {
+  const rx = x - b.x, ry = y - b.y;
+  let lx = b.c * rx + b.s * ry, ly = -b.s * rx + b.c * ry;
+  lx = lx < -b.hw ? -b.hw : lx > b.hw ? b.hw : lx; ly = ly < -b.hh ? -b.hh : ly > b.hh ? b.hh : ly;
+  const px = NEAR.x = b.x + b.c * lx - b.s * ly, py = NEAR.y = b.y + b.s * lx + b.c * ly;
+  return Math.sqrt((px - x) * (px - x) + (py - y) * (py - y));
+}
+export const jointAt = (j) => { const a = j.a; return { x: a.x + a.c * j.lax - a.s * j.lay, y: a.y + a.s * j.lax + a.c * j.lay }; };
+// How far a point is from a joint; a cable can be cut at both ends.
+function jointTo(j, x, y) {
+  const { x: jx, y: jy } = jointAt(j);
+  let d = Math.sqrt((jx - x) * (jx - x) + (jy - y) * (jy - y));
+  if (j.cable) { const b = j.b, kx = b.x + b.c * j.lbx - b.s * j.lby, ky = b.y + b.s * j.lbx + b.c * j.lby; d = Math.min(d, Math.sqrt((kx - x) * (kx - x) + (ky - y) * (ky - y))); }
+  return d;
+}
 
 // Charge power it takes to wreck a piece outright.
 export function need(b) {

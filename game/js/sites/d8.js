@@ -4,7 +4,7 @@ import { frame, grip } from '../odd.js';
 export default [
   {
     // Six roofs threaded on one old tree. The trunk is harder than any charge, and only two of the corner posts matter.
-    id: 'pagoda', name: 'Hotel Golden Pagoda', client: 'Madam Ito', note: 'One cedar holds up all six roofs. It was eight hundred years old when they cut it, and it is in a mood.',
+    id: 'pagoda', name: 'Hotel Golden Pagoda', client: 'Madam Ito', note: 'Everybody stares at the cedar in the middle. It is eight hundred years old and very stubborn. Nobody looks at the corners.',
     par: 2, safe: 2.6, things: [['planter', 13.5], ['limousine', 19.5]],
     build(k) {
       k.block(-9, 9, 0, 0.9, 'cork', { skin: 'stone', hard: 6 });

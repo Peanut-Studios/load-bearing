@@ -12,6 +12,7 @@ Plain ES modules, no build step. Change this file together with the code. Files 
 | `game/js/odd.js` (pure) | odd jobs: `ODD` a list of proven `{kind, seed, par, ...}` and `oddSite(n)` that returns a site object |
 | `game/js/job.js` (pure) | `Job`: one building, a plan, the plunger, the score |
 | `game/js/data.js`, `logic.js`, `format.js` (pure) | prices, upgrades, money, crew, saves, numbers for people |
+| `game/js/tips.js` (pure) | the words about a piece under the mouse, a charge that will break nothing, and why a push did nothing |
 | `game/js/bot.js` (pure) | the playtest bot: what to buy and which job to do next |
 | `game/js/scene.js` (+ `scene_*.js`) | draws a job on the canvas, and `drawThumb` for the office |
 | `game/js/audio.js` (+ `audio_*.js`) | all sound, synthesized: `play(name)`, `handle(events)` every step of a fall, `rumble(level)` |
@@ -22,6 +23,7 @@ Plain ES modules, no build step. Change this file together with the code. Files 
 `new Job(site, gear)`; `job.w` the World; `job.state` plan, run or still. World units: x right, y up, ground at y = 0.
 - `job.box {l, r, t}` the building's outline when new, `job.line` height of the red pencil line, `job.things [{type, name, x, w, ok, pieces}]` neighbours, `job.gear {charges, power, radius, fuse, cuts, winches, balls, ballMass, ...}`, `job.left` tools not used yet, `job.down` 0 to 1, `job.safe`.
 - `job.plan`: placed and waiting: `{type: 'charge'|'cut'|'winch'|'ball', x, y, delay, side, body}`. `job.fused`: charges burning down after the push: `{x, y, at}` (goes off when `job.w.time >= at`). `job.balls [{hook, ball}]` while swinging. `job.w.fields` winch pulls: `{body, lx, ly, x, y (the anchor), from, until}`.
+- What a plan will do, asked before the push: `job.preview(extra)` gives `{kill, snap, crack}` (pieces wrecked, joints broken, joints weakened at the moment of the bang; the scene draws them), `job.weakJoint(body, x, y)` the joint of a tough piece that one or two charges break, `job.aim({x, y, side})` the piece a ball really meets. They run the same sums as the blast and the swing, and the playtest compares them. `job.duds` after a push: charges that broke nothing. `thing.why` how a neighbour was lost.
 - `job.step()` moves one frame. `job.w.drain()` returns the events since the last call.
 
 ## A job from plan to pay (`main.js`)
@@ -29,7 +31,7 @@ place tools, `job.push()`, `job.step()` 60 times a second, `Game.scrap(job, n)` 
 The wrecking ball is a ghost: it passes panels, `job.knock` lets it smash the first post or beam it meets (up to `gear.ballPower`), then it is spent. The picture blends the last two steps (`blended`), so 75 and 144 Hz screens are smooth.
 
 ## Bodies
-`x, y, c, s` (centre, cos and sin of the angle), `hw, hh` half size, `r` > 0 for a disc, `mat`, `kind` (col, slab, wall, block, brace, disc, scrap, ball, hook, ground), `group` (main, thing, ball, ground), `skin` (drawing hint, below), `load` (force it carries), `use` (0 to 1 and over: how near its worst joint is to breaking), `crack` 0 to 1, `gen` how often it was split, `cut {of, u, v}` for a broken part: the piece it came from and where its lower left corner was in it, `frozen`.
+`x, y, c, s` (centre, cos and sin of the angle), `hw, hh` half size, `r` > 0 for a disc, `mat`, `kind` (col, slab, wall, block, brace, disc, scrap, ball, hook, ground), `group` (main, thing, ball, ground), `skin` (drawing hint, below), `load` (force it carries), `pull` (tension: it holds something down or back; `force()` and `weight()` in `format.js` turn both into the number on the tape and in the tooltip), `soot` (scorch marks of charges it survived), `use` (0 to 1 and over: how near its worst joint is to breaking), `crack` 0 to 1, `gen` how often it was split, `cut {of, u, v}` for a broken part: the piece it came from and where its lower left corner was in it, `frozen`.
 Joints with `cable: true` are drawn as cables between `a.(lax, lay)` and `b.(lbx, lby)` (piece frames).
 
 ## World events (`type` and fields)

@@ -4,7 +4,7 @@ import { frame, grip } from '../odd.js';
 export default [
   {
     // A brick hourglass on a ring of slanted legs. Nothing up there can pull, so losing the legs on one side is enough.
-    id: 'cooling-tower', name: 'Cooling Tower No. 4', client: 'Northern Steam', note: 'It makes clouds. We are getting out of clouds. The top is only bricks, the legs do the work.',
+    id: 'cooling-tower', name: 'Cooling Tower No. 4', client: 'Northern Steam', note: 'It makes clouds. We are getting out of clouds. The top just sits there, the legs do the work.',
     par: 2, line: 9.4, safe: 3, things: [['kiosk', -15.5], ['teatrolley', -19]],
     build(k) {
       const half = (y) => { const q = (y - 19) / 10; return 5 * Math.sqrt(1 + q * q); };

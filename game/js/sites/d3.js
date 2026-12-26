@@ -57,7 +57,7 @@ export default [
     },
   },
   { // The long arm and the counterweight hang from one mast. Without the weight it goes over the front, without the front cable over the back.
-    id: 'crane', name: 'Harbour Crane', client: 'Dockmaster Adeyemi', note: 'It has not lifted a thing since the containers came. It still leans forward to listen.',
+    id: 'crane', name: 'Harbour Crane', client: 'Dockmaster Adeyemi', note: 'That crate has hung there since the containers came. Nobody dares to ask what is in it.',
     par: 1, line: 4.4, safe: 2, things: [['rowboat', 13.1], ['phonebox', -8.6]],
     build(k) {
       const h3 = { hard: 3.2 };
