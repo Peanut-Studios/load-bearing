@@ -44,5 +44,8 @@ This repo is one small game made from the studio web template (`MiBingy/web-game
 - `itch/devlog/YYYY-MM-DD-short-name.md` tells players about an update. Add one in the same change whenever the game is public on itch.io and a player would notice what is new or fixed. Leave it out for internal, docs or store page work and before the game is public. The studio PC publishes it as an itch.io devlog by itself once that build is live, so never post by hand. The file starts with a `---` line, `title: ...`, `type: general` (`major` only for real new content, never for fixes) and another `---` line, then the text (same markup as the `page.json` description, plus `**bold**`). Keep it short and in plain words for players: what changed and what they had complained about. Only claim what this update contains and you have checked, and name known problems that are still open. One file per update; a posted file is never posted again.
 - Work on a `claude/*` branch and push it. A green build of the branch ships it: `automerge.yml` merges its PR, or opens one itself (or merges the branch straight into main) when none is open, and `main` auto-ships to itch.io. Open a PR when your session can; it is fine if it cannot. Never ask the person to click or merge. To keep a branch from shipping, open it as a draft PR or label its PR `hold`.
 
+## Vibe Games (second store)
+- `vibe/` packs the same game for vibe-games.com (see `docs/ARCHITECTURE.md`). Uploads there are by hand and only z has the account. After a change players notice, build a new version with `npm run vibe` and hand z the zip.
+
 ## Git
 - Small commits with plain messages. PR description: what changed, how it was verified (paste the playtest output).
