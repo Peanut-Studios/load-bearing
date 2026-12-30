@@ -1,0 +1,7 @@
+{
+  "name": "Load Bearing",
+  "version": "1.0.0",
+  "entry": "index.html",
+  "sdk": "1",
+  "input": ["mouse", "touch", "keyboard"]
+}

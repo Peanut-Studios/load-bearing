@@ -6,9 +6,11 @@
     "dev": "node tools/serve.mjs game 8080",
     "playtest": "node tests/playtest.mjs",
     "smoke": "node tests/smoke.mjs",
-    "verify": "bash tools/verify.sh"
+    "verify": "bash tools/verify.sh",
+    "vibe": "node vibe/build.mjs && node vibe/art.mjs && node vibe/test.mjs"
   },
   "devDependencies": {
+    "esbuild": "0.25.12",
     "playwright": "1.63.0"
   }
 }

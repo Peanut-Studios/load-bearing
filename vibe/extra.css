@@ -1,0 +1,4 @@
+
+/* Only in the Vibe Games version: the card when the store does not answer. */
+#noSave { position: fixed; inset: 0; z-index: 99; display: grid; place-items: center; padding: 16px; background: var(--mat); }
+#noSave .card { position: static; max-width: 420px; padding: 24px; } #noSave h2 { margin-bottom: 8px; } #noSave .acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }

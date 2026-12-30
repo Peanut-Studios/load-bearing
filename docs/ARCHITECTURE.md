@@ -43,3 +43,12 @@ A string, sometimes with a value after a colon. Drawing falls back to the plain 
 
 ## Runs light (a rule from z)
 The page draws only when something changed: while a job runs, while particles fly, on input. Otherwise no frames at all. Pixel ratio capped at 2 and at 2.2 million pixels. No CSS animation that never ends, no backdrop-filter.
+
+## The Vibe Games version (`vibe/`)
+A second package of the same game for vibe-games.com. `game/` does not know about it, and itch.io never gets it. `npm run vibe` builds `build/load-bearing-vibe-<version>.zip` and plays it; CI does not run it.
+- `build.mjs` bundles everything into one classic script (their rule), swaps `save.js` for `vibe/save.js` and the sound worker for a classic one. It stops if the line it replaces in `audio.js` or `index.html` has changed.
+- `save.js` keeps the save in the player's account (`Platform.storage`). If the store does not answer at the start, the game waits instead of writing over a save it could not read.
+- `achievements.js` (pure) reads the 14 achievements out of a save. Published ids never change.
+- `before.js`, `entry.js`: pause (their overlay), saving when leaving, fonts that fail.
+- `test.mjs` plays the package in a sandboxed frame without storage or network, against `sdk_stub.js`. `art.mjs` draws the store pictures, `page.md` holds the store text.
+- An update: raise `version` in `vibe/manifest.json`, `npm run vibe`, then upload the zip at vibe-games.com/publish by hand with patch notes. A person there reviews every version.
